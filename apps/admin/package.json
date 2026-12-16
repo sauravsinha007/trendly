@@ -1,0 +1,26 @@
+{
+  "name": "@trendly/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trendly/api-client": "workspace:*",
+    "@trendly/shared": "workspace:*",
+    "@trendly/theme": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "~19.3.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "typescript": "catalog:",
+    "vite": "^8.4.0"
+  }
+}

@@ -1,0 +1,22 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One version of these across every app and package.
+catalog:
+  "@types/node": ^22.0.0
+  "@types/react": ~19.3.0
+  react: 19.3.0
+  react-dom: 19.3.0
+  typescript: ~6.0.3
+  vitest: ^5.0.0
+  zod: ^4.4.0
+
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - esbuild
+  - prisma
+
+# Wait 3 days (in minutes) before using a new release, so a broken or
+# tampered package is usually caught before it reaches us.
+minimumReleaseAge: 4320

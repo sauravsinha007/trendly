@@ -1,0 +1,7 @@
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #0f2052; }
+header { padding: 16px 24px; font-weight: 600; }
+main { padding: 24px; max-width: 1100px; margin: 0 auto; }
+.table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 12px; border-bottom: 1px solid #d5dbec; white-space: nowrap; }
+td:nth-child(3) { text-transform: capitalize; }
