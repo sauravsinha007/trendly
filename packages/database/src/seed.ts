@@ -33,6 +33,20 @@ const products: [slug: string, name: string, finish: Finish, stone: string | nul
   ['halo-heart-necklace', 'Halo Heart Necklace', 'SILVER', null, 'necklaces'],
 ];
 
+// Which sample photos exist for each product: on a plain background, worn, or both.
+const samplePhotos: Record<string, { plain?: true; worn?: true }> = {
+  'bow-station-necklace': { plain: true, worn: true },
+  'emerald-green-set': { plain: true },
+  'evil-eye-bangle': { plain: true },
+  'linked-oval-earrings': { plain: true },
+  'linked-hearts-necklace': { plain: true, worn: true },
+  'blossom-vine-bracelet': { plain: true },
+  'sculpted-heart-necklace': { plain: true },
+  'daisy-bangle': { plain: true, worn: true },
+  'emerald-drop-necklace': { worn: true },
+  'halo-heart-necklace': { worn: true },
+};
+
 const db = createDatabase(url);
 try {
   for (const [position, [slug, name]] of categories.entries()) {
@@ -57,7 +71,24 @@ try {
       },
     });
   }
-  console.log(`Ready: ${categories.length} categories and ${products.length} products.`);
+  // Sample photos, cut from the home page design, are served by the store website from
+  // apps/store/public/sample. Added only to a product that has no photos yet.
+  let photos = 0;
+  for (const [slug, name] of products) {
+    const files = samplePhotos[slug];
+    if (!files) continue;
+    const product = await db.product.findUniqueOrThrow({ where: { slug }, select: { id: true, _count: { select: { images: true } } } });
+    if (product._count.images > 0) continue;
+    const images = [
+      ...(files.plain ? [{ url: `/sample/products/${slug}.jpg`, alt: name, isWorn: false }] : []),
+      ...(files.worn ? [{ url: `/sample/products/worn-${slug}.jpg`, alt: `${name}, worn`, isWorn: true }] : []),
+    ];
+    await db.productImage.createMany({
+      data: images.map((image, position) => ({ ...image, productId: product.id, position })),
+    });
+    photos += images.length;
+  }
+  console.log(`Ready: ${categories.length} categories, ${products.length} products, ${photos} new sample photos.`);
 } finally {
   await db.$disconnect();
 }

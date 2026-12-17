@@ -51,13 +51,26 @@ export const brandSchema = z.object({
   fonts: z.object({
     heading: z.string().nullable(),
     body: z.string().nullable(),
+    /** Stylesheet that loads the fonts on the website, such as a Google Fonts link. Null: no web font to load. */
+    webStylesheet: z.url().nullable(),
   }),
 
   /** Words on the home page that belong to the brand, not to the catalogue. */
   copy: z.object({
     heroTitle: z.string().min(1),
     heroText: z.string(),
+    /** Button under the hero text that jumps to the collection. */
+    heroButton: z.string().min(1),
+    /** Heading over the category tiles. */
+    categoriesTitle: z.string().min(1),
     collectionTitle: z.string().min(1),
+    /** Heading and line over the photos of pieces being worn. */
+    wornTitle: z.string().min(1),
+    wornText: z.string(),
+    /** Heading of the delivery, payment and returns notes. */
+    beforeYouOrderTitle: z.string().min(1),
+    /** Line under the logo in the footer. */
+    footerText: z.string(),
   }),
 
   /** Launch defaults. The admin Settings page (A16) will override these once it exists. */

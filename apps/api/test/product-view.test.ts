@@ -72,13 +72,13 @@ describe('product view', () => {
     const product = toProduct({
       ...base,
       images: [
-        { url: 'a.jpg', alt: 'Bangle', optionValue: null },
-        { url: 'r.jpg', alt: 'Red bangle', optionValue: { value: 'Red', option: { name: 'Colour' } } },
+        { url: 'a.jpg', alt: 'Bangle', isWorn: false, optionValue: null },
+        { url: 'r.jpg', alt: 'Red bangle', isWorn: true, optionValue: { value: 'Red', option: { name: 'Colour' } } },
       ],
     });
     expect(product.images).toEqual([
-      { url: 'a.jpg', alt: 'Bangle', option: null, value: null },
-      { url: 'r.jpg', alt: 'Red bangle', option: 'Colour', value: 'Red' },
+      { url: 'a.jpg', alt: 'Bangle', option: null, value: null, worn: false },
+      { url: 'r.jpg', alt: 'Red bangle', option: 'Colour', value: 'Red', worn: true },
     ]);
   });
 });

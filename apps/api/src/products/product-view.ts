@@ -31,6 +31,7 @@ export const productSelect = {
     select: {
       url: true,
       alt: true,
+      isWorn: true,
       optionValue: { select: { value: true, option: { select: { name: true } } } },
     },
     orderBy: { position: 'asc' },
@@ -80,6 +81,7 @@ export function toProduct(row: ProductRow): Product {
       alt: image.alt,
       option: image.optionValue?.option.name ?? null,
       value: image.optionValue?.value ?? null,
+      worn: image.isWorn,
     })),
   };
 }

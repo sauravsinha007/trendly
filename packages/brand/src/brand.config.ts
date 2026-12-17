@@ -42,13 +42,25 @@ export const brandConfig: Brand = {
     border: '#D5DBEC',
   },
 
-  fonts: { heading: null, body: null },
+  // From the home page design. The website loads them from webStylesheet; the phone apps will need the font files.
+  fonts: {
+    heading: 'Tenor Sans',
+    body: 'Hanken Grotesk',
+    webStylesheet:
+      'https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Tenor+Sans&display=swap',
+  },
 
   copy: {
     heroTitle: 'Everyday gold, without the gold price',
     heroText:
       'Fashion necklaces, bangles, earrings and matching sets, for college, work and everything after.',
+    heroButton: 'Shop the collection',
+    categoriesTitle: 'What are you looking for?',
     collectionTitle: 'The collection',
+    wornTitle: 'See the size on skin',
+    wornText: 'Photos on a plain background can fool you. Here is how each piece sits when it is worn.',
+    beforeYouOrderTitle: 'Before you order',
+    footerText: 'Fashion jewellery for every day, also sold on Amazon as Trendly Store.',
   },
 
   // Open decision D5: support WhatsApp number and email.

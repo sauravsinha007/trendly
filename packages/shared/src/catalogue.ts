@@ -47,9 +47,15 @@ export const productSchema = z.object({
   available: z.boolean(),
   options: z.array(productOptionSchema),
   variants: z.array(productVariantSchema),
-  /** option and value are set when a photo shows one option value, such as the Red one. */
+  /** option and value are set when a photo shows one option value, such as the Red one. worn: the piece on a person. */
   images: z.array(
-    z.object({ url: z.string(), alt: z.string(), option: z.string().nullable(), value: z.string().nullable() }),
+    z.object({
+      url: z.string(),
+      alt: z.string(),
+      option: z.string().nullable(),
+      value: z.string().nullable(),
+      worn: z.boolean(),
+    }),
   ),
 });
 export type Product = z.infer<typeof productSchema>;
