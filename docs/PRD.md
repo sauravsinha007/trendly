@@ -215,7 +215,7 @@ Prices stay in rupees, stored as whole paise, whatever the brand; currency is no
 | --- | --- | --- |
 | Website and admin | Vercel Pro | The free plan [does not allow commercial use](https://vercel.com/docs/limits/fair-use-guidelines) |
 | API | Render, paid instance, Singapore | Free services [stop after 15 idle minutes](https://render.com/docs/free) and lose uploaded files |
-| Database | Neon, Singapore | Close to the API; separate projects for dev and live data |
+| Database | Neon, Singapore | Close to the API; separate branches for dev and live data |
 | Login | Neon managed login (Better Auth) | User accounts sit in the same Neon database; no separate login service |
 | Product photos | Cloudflare R2 | Keeps files safe across deployments and serves them from Trendly’s own domain |
 | Domain and protection | Cloudflare | Filters attacks and bad bots before they reach the website and API |
@@ -229,7 +229,7 @@ Dev and prod share code and nothing else: each has its own database, keys and we
 | Part | Dev | Prod |
 | --- | --- | --- |
 | GitHub branch | `develop` | `main` |
-| Neon project | `trendly-dev` | `trendly-prod` |
+| Neon project `trendly` | Branch `develop` | Branch `production` (default) |
 | API on Render | `trendly-api-dev`, free instance | `trendly-api`, paid instance |
 | Store and admin on Vercel | `trendly-store-dev`, `trendly-admin-dev` | `trendly-store`, `trendly-admin` |
 | Razorpay | Test keys | Live keys |

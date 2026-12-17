@@ -15,18 +15,18 @@ Online jewellery store: customer website (later iOS and Android), admin panel an
 
 ## First-time setup
 
-You need Node.js 22.12 or newer, pnpm 10 and a Neon project in Singapore.
+You need Node.js 22.12 or newer, pnpm 10 and access to the Neon project `trendly` (Singapore). Local work uses its `develop` branch, never `production`.
 
 ```bash
 corepack enable
 pnpm install
-cp .env.example .env              # then paste in your two Neon connection strings
-pnpm db:migrate --name init       # creates the tables and the first migration file
-pnpm db:seed                      # adds 4 categories and 13 products
+cp .env.example .env              # then paste in the develop branch's two connection strings
+pnpm db:deploy                    # creates the tables from the committed migrations
+pnpm db:seed                      # adds 4 categories and 13 products (once per branch)
 pnpm dev                          # starts everything
 ```
 
-Commit the new folder in `packages/database/prisma/migrations`.
+After changing `packages/database/prisma/schema.prisma`, run `pnpm db:migrate --name <what-changed>` and commit the new folder in `packages/database/prisma/migrations`.
 
 - Store: http://localhost:8081
 - Admin: http://localhost:5173

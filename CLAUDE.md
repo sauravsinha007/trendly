@@ -26,6 +26,7 @@ pnpm install
 pnpm dev                       # everything; or dev:store, dev:admin, dev:api
 pnpm typecheck && pnpm test && pnpm build   # run all three before pushing
 pnpm db:migrate --name <name>  # schema change; commit the new migration folder
+pnpm db:deploy                 # apply committed migrations (new machine or branch)
 ```
 
 ## Brand: never hard-code it
@@ -43,6 +44,10 @@ The code is white-label. `packages/brand/src/brand.config.ts` is the only place 
 - The logo is gold on a transparent background, so place it on `colors.primary` (or another dark colour); gold on white is too faint to read.
 - A new brand field goes into `packages/brand/src/schema.ts` (with a comment saying what it is for) and `brand.config.ts`, then is read through `brand`. A new feature switch goes under `features`, and code checks it with `isFeatureOn`.
 - Things the owner changes day to day (delivery charges, return window, policies, home page banner) belong in admin settings, PRD A15 and A16, not in the brand config.
+
+## Database
+
+Neon project `trendly` (`falling-glitter-89067331`, Singapore) has two branches: `develop` for local work and the dev deployment, and `production` (default) for live data. `.env` points at `develop`. Never run migrations by hand against `production`, never seed it with sample data, and never copy real customer data into `develop`.
 
 ## Rules that must not break
 
