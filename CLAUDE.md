@@ -60,6 +60,18 @@ Neon project `trendly` (`falling-glitter-89067331`, Singapore) has three branche
 - Never copy real customer data into `local` or `develop`.
 - New server settings go into the Zod schema in `apps/api/src/env.ts` and all three templates.
 
+## Catalogue model
+
+Category → Product → options → variants (`packages/database/prisma/schema.prisma`).
+
+- **Product**: what the customer browses (name, description, finish, photos).
+- **ProductOption / ProductOptionValue**: a choice and its values, such as Size (2.4, 2.6) or Colour (Red, Blue). The owner calls these "modifiers".
+- **ProductVariant**: what is sold, packed and counted. One combination of values, with its own SKU, price, MRP and `Stock`. A product without options has exactly one variant with no values. Orders will point at a variant.
+- **VariantOptionValue**: one value per option per variant. The database refuses a value from another option.
+- **ProductImage.optionValueId**: set when a photo shows one value (the Red one).
+- The API turns rows into the public shape in `apps/api/src/products/product-view.ts`: the product's `pricePaise` is the cheapest variant ("from" price), and `available` comes from R10 per variant. SKUs and stock counts never leave the API.
+- Not yet enforced by the database, so check in code when the admin can edit options: two variants with the same combination, and a variant missing a value for one of its product's options.
+
 ## Rules that must not break
 
 - Prices are whole paise (`pricePaise`), in rupees. Format with `formatPaise` from `@trendly/shared`. The API calculates every price, discount and total; it ignores totals sent by a browser (R1).

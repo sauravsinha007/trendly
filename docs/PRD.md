@@ -102,10 +102,10 @@ The owner and staff run the whole shop from one website, with each person seeing
 | --- | --- | --- | --- |
 | A1 | Sign-in | Staff accounts by owner invitation only, with a second check through Cloudflare Access until Neon offers two-step sign-in; the owner can switch an account off | Must |
 | A2 | Dashboard | Sales, orders, average order value, top products, low stock and pending returns, by date range | Must |
-| A3 | Products | Add, edit, hide and archive products; set options, price, MRP, SKU, size, material and care | Must |
+| A3 | Products | Add, edit, hide and archive products; set options (such as Size and Colour) and their values, and for each variant its price, MRP and SKU; set size, material and care | Must |
 | A4 | Photos | Upload several photos, reorder them, mark the worn photo and add a description | Must |
 | A5 | Bulk import | Add or update products from a CSV file, with errors shown row by row | Should |
-| A6 | Stock | Change stock with a reason; set a low-stock level and an Amazon buffer per product | Must |
+| A6 | Stock | Change stock with a reason; set a low-stock level and an Amazon buffer per variant | Must |
 | A7 | Categories | Create, rename, reorder and hide categories and collections | Must |
 | A8 | Orders | Search and filter; see items, payment, address and history; move an order to its next status | Must |
 | A9 | Shipping | Create a shipment, print the label and save the tracking number (D7) | Must |
@@ -155,7 +155,7 @@ A cash on delivery order, if approved (D1), skips payment and starts as Confirme
 | R7 | A refund never exceeds the amount paid and goes back through Razorpay. |
 | R8 | Coupon limits are checked again when payment starts, not only when the code is entered. |
 | R9 | A scheduled check compares Razorpay payments with orders each day and flags differences. |
-| R10 | The website sells only the count in hand, minus pieces held in checkout and the buffer kept for Amazon orders. |
+| R10 | The website sells only the count in hand, minus pieces held in checkout and the buffer kept for Amazon orders, counted per variant. |
 
 Razorpay is the gateway because the shop sells physical goods. Dodo Payments was considered, but its [merchant policy](https://docs.dodopayments.com/miscellaneous/merchant-acceptance) excludes them. Payment code sits in one API module so the gateway can be changed later.
 
@@ -244,11 +244,15 @@ Changes go to `develop` first and reach `main` through a pull request once they 
 
 | Record | Holds |
 | --- | --- |
-| Product, option, photo | Name, description, category, finish, material, care, size, SKU, price, MRP, photos |
-| Stock and stock change | Count in hand, Amazon buffer, held quantity; each change with reason and person |
+| Category | Name, order, hidden or shown |
+| Product | Name, description, category, finish, stone, material, care, photos |
+| Option, option value | A choice such as Size or Colour, and its values such as 2.4 and 2.6, or Red and Blue |
+| Variant | One combination of option values (Size 2.4 + Colour Red) with its own SKU, price, MRP and stock. A product without options has one variant |
+| Photo | Belongs to a product, or to one option value such as the Red one |
+| Stock and stock change | Per variant: count in hand, Amazon buffer, held quantity; each change with reason and person |
 | Customer, address | Contact details, sign-in, saved addresses |
 | Bag, wishlist | Items chosen but not bought |
-| Order, order item | Status, totals, address, and the price and name at purchase |
+| Order, order item | Status, totals, address; each item points at a variant and keeps its name, options and price at purchase |
 | Payment, refund | Razorpay references, amount, state, webhook history |
 | Shipment, return | Courier, tracking number, return reason and state |
 | Coupon, coupon use | Rules, dates, limits, who used it and when |

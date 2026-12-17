@@ -33,48 +33,119 @@ model Category {
   updatedAt DateTime  @updatedAt
 }
 
+/// Category -> Product -> options and variants.
+/// A product's descriptive details live here. What a customer actually buys,
+/// with its own SKU, price and stock, is a ProductVariant.
 model Product {
-  id          String         @id @default(uuid(7))
-  sku         String         @unique
-  slug        String         @unique
+  id          String           @id @default(uuid(7))
+  slug        String           @unique
   name        String
   description String?
   finish      Finish
   stone       String?
   material    String?
   care        String?
-  /// Whole paise. Null until the owner sets a price.
-  pricePaise  Int?
-  mrpPaise    Int?
-  status      ProductStatus  @default(DRAFT)
+  status      ProductStatus    @default(DRAFT)
   categoryId  String
-  category    Category       @relation(fields: [categoryId], references: [id])
+  category    Category         @relation(fields: [categoryId], references: [id])
+  options     ProductOption[]
+  variants    ProductVariant[]
   images      ProductImage[]
-  stock       Stock?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 
   @@index([status, categoryId])
 }
 
-model ProductImage {
-  id        String  @id @default(uuid(7))
+/// A choice the customer makes, such as "Size" or "Colour". A product with no
+/// options has none and sells through a single variant.
+model ProductOption {
+  id        String               @id @default(uuid(7))
   productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  url       String
-  alt       String
-  position  Int     @default(0)
-  isWorn    Boolean @default(false)
+  product   Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String
+  position  Int                  @default(0)
+  values    ProductOptionValue[]
+  variants  VariantOptionValue[]
+
+  @@unique([productId, name])
+  @@index([productId, position])
+}
+
+/// One answer to an option, such as "2.4" for Size or "Red" for Colour.
+model ProductOptionValue {
+  id       String               @id @default(uuid(7))
+  optionId String
+  option   ProductOption        @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  value    String
+  position Int                  @default(0)
+  variants VariantOptionValue[]
+  images   ProductImage[]
+
+  @@unique([optionId, value])
+  /// Lets VariantOptionValue check that a value belongs to its option.
+  @@unique([id, optionId])
+  @@index([optionId, position])
+}
+
+/// What is actually sold, packed and counted: one combination of option values,
+/// such as Size 2.4 + Colour Red. A product without options has exactly one
+/// variant with no option values. Orders will point at a variant.
+model ProductVariant {
+  id           String               @id @default(uuid(7))
+  productId    String
+  product      Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku          String               @unique
+  /// Whole paise. Null until the owner sets a price; such a variant cannot be bought.
+  pricePaise   Int?
+  mrpPaise     Int?
+  position     Int                  @default(0)
+  /// Hidden variants are kept for old orders but not offered.
+  hidden       Boolean              @default(false)
+  optionValues VariantOptionValue[]
+  stock        Stock?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
 
   @@index([productId, position])
 }
 
-/// Website stock = onHand - held - amazonBuffer
+/// Which value a variant has for each option. The key allows one value per
+/// option per variant, so a variant cannot be both Red and Blue.
+model VariantOptionValue {
+  variantId     String
+  variant       ProductVariant     @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  optionId      String
+  option        ProductOption      @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  optionValueId String
+  /// Keyed on (value, option) so the database refuses a value from another option.
+  optionValue   ProductOptionValue @relation(fields: [optionValueId, optionId], references: [id, optionId], onDelete: Cascade)
+
+  @@id([variantId, optionId])
+  @@index([optionValueId, optionId])
+}
+
+model ProductImage {
+  id            String              @id @default(uuid(7))
+  productId     String
+  product       Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Set when the photo shows one option value, such as the Red one. Null: the whole product.
+  optionValueId String?
+  optionValue   ProductOptionValue? @relation(fields: [optionValueId], references: [id], onDelete: SetNull)
+  url           String
+  alt           String
+  position      Int                 @default(0)
+  isWorn        Boolean             @default(false)
+
+  @@index([productId, position])
+}
+
+/// Stock is counted per variant. Website stock = onHand - held - amazonBuffer (R10).
 model Stock {
-  productId    String   @id
-  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  onHand       Int      @default(0)
-  held         Int      @default(0)
-  amazonBuffer Int      @default(0)
-  updatedAt    DateTime @updatedAt
+  variantId    String         @id
+  variant      ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  onHand       Int            @default(0)
+  held         Int            @default(0)
+  amazonBuffer Int            @default(0)
+  updatedAt    DateTime       @updatedAt
 }

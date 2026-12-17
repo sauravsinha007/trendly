@@ -2,20 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma, PrismaClient } from '@trendly/database';
 import type { Category, Product, ProductList, ProductQuery } from '@trendly/shared';
 import { DATABASE } from '../database.module.js';
-
-/** Only these fields leave the API. Internal ones such as SKU and stock stay private. */
-const publicFields = {
-  id: true,
-  slug: true,
-  name: true,
-  description: true,
-  finish: true,
-  stone: true,
-  pricePaise: true,
-  mrpPaise: true,
-  category: { select: { slug: true, name: true } },
-  images: { select: { url: true, alt: true }, orderBy: { position: 'asc' } },
-} satisfies Prisma.ProductSelect;
+import { productSelect, toProduct } from './product-view.js';
 
 @Injectable()
 export class ProductsService {
@@ -33,21 +20,22 @@ export class ProductsService {
     const [items, total] = await Promise.all([
       this.db.product.findMany({
         where,
-        select: publicFields,
+        select: productSelect,
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
       this.db.product.count({ where }),
     ]);
-    return { items, total };
+    return { items: items.map(toProduct), total };
   }
 
-  findBySlug(slug: string): Promise<Product | null> {
-    return this.db.product.findFirst({
+  async findBySlug(slug: string): Promise<Product | null> {
+    const row = await this.db.product.findFirst({
       where: { slug, status: 'ACTIVE', category: { hidden: false } },
-      select: publicFields,
+      select: productSelect,
     });
+    return row && toProduct(row);
   }
 
   categories(): Promise<Category[]> {

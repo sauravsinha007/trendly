@@ -48,10 +48,12 @@ try {
         name,
         finish,
         stone,
-        sku: `TEMP-${String(index + 1).padStart(3, '0')}`,
         status: 'ACTIVE',
         category: { connect: { slug: category } },
-        stock: { create: {} },
+        // No options yet: one variant carries the SKU, price and stock.
+        variants: {
+          create: { sku: `TEMP-${String(index + 1).padStart(3, '0')}`, stock: { create: {} } },
+        },
       },
     });
   }

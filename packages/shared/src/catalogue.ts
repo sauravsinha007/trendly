@@ -6,6 +6,29 @@ export type Finish = z.infer<typeof finishSchema>;
 export const categorySchema = z.object({ slug: z.string(), name: z.string() });
 export type Category = z.infer<typeof categorySchema>;
 
+/** A choice such as Size (2.4, 2.6) or Colour (Red, Blue), with its values in display order. */
+export const productOptionSchema = z.object({
+  name: z.string(),
+  values: z.array(z.string()),
+});
+export type ProductOption = z.infer<typeof productOptionSchema>;
+
+/**
+ * What the customer actually buys: one combination of option values, such as
+ * { Size: '2.4', Colour: 'Red' }. A product without options has one variant with
+ * empty options.
+ */
+export const productVariantSchema = z.object({
+  id: z.string(),
+  options: z.record(z.string(), z.string()),
+  /** Null until the owner sets a price. Such a variant is shown but cannot be bought. */
+  pricePaise: z.number().int().nonnegative().nullable(),
+  mrpPaise: z.number().int().nonnegative().nullable(),
+  /** Whether the website can sell at least one (R10). The count itself stays private. */
+  available: z.boolean(),
+});
+export type ProductVariant = z.infer<typeof productVariantSchema>;
+
 export const productSchema = z.object({
   id: z.string(),
   slug: z.string(),
@@ -14,10 +37,18 @@ export const productSchema = z.object({
   finish: finishSchema,
   stone: z.string().nullable(),
   category: categorySchema,
-  /** Null until the owner sets a price. Such a product is shown but cannot be bought. */
+  /** Lowest price among the variants ("from" price on listings). Null if none is priced. */
   pricePaise: z.number().int().nonnegative().nullable(),
+  /** MRP of that lowest-priced variant. */
   mrpPaise: z.number().int().nonnegative().nullable(),
-  images: z.array(z.object({ url: z.string(), alt: z.string() })),
+  /** True when any variant can be bought. */
+  available: z.boolean(),
+  options: z.array(productOptionSchema),
+  variants: z.array(productVariantSchema),
+  /** option and value are set when a photo shows one option value, such as the Red one. */
+  images: z.array(
+    z.object({ url: z.string(), alt: z.string(), option: z.string().nullable(), value: z.string().nullable() }),
+  ),
 });
 export type Product = z.infer<typeof productSchema>;
 
