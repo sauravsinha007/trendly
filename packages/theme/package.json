@@ -11,5 +11,6 @@
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
+  "dependencies": { "@trendly/brand": "workspace:*" },
   "devDependencies": { "typescript": "catalog:" }
 }

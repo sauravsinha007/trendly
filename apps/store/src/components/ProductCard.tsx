@@ -28,14 +28,14 @@ const styles = StyleSheet.create({
   card: { flexGrow: 1, flexShrink: 1, flexBasis: 156, maxWidth: 300, gap: space.xs },
   photo: {
     aspectRatio: 1,
-    backgroundColor: colors.mist,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: space.sm,
   },
   image: { width: '100%', height: '100%' },
   missing: { color: colors.textMuted, fontSize: fontSize.sm },
-  name: { color: colors.navy, fontSize: fontSize.md, fontWeight: '600' },
+  name: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
   finish: { color: colors.textMuted, fontSize: fontSize.sm },
-  price: { color: colors.navy, fontSize: fontSize.md, fontWeight: '600' },
+  price: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
 });

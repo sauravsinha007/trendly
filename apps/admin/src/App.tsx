@@ -1,6 +1,6 @@
 import { createApiClient } from '@trendly/api-client';
+import { brand } from '@trendly/brand';
 import { formatPaise, type Product } from '@trendly/shared';
-import { colors } from '@trendly/theme';
 import { useEffect, useState } from 'react';
 
 const api = createApiClient({ baseUrl: import.meta.env.VITE_API_URL ?? 'http://localhost:4000/v1' });
@@ -27,7 +27,9 @@ export function App() {
 
   return (
     <>
-      <header style={{ background: colors.navy, color: colors.white }}>Trendly admin</header>
+      <header>
+        {brand.logo.url ? <img src={brand.logo.url} alt={brand.logo.alt} height={28} /> : brand.name} admin
+      </header>
       <main>
         <h1>Products</h1>
         {state.kind === 'loading' && <p>Loading products…</p>}

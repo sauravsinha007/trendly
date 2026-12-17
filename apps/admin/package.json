@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@trendly/api-client": "workspace:*",
+    "@trendly/brand": "workspace:*",
     "@trendly/shared": "workspace:*",
     "@trendly/theme": "workspace:*",
     "react": "catalog:",

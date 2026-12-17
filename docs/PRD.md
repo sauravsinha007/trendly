@@ -114,8 +114,8 @@ The owner and staff run the whole shop from one website, with each person seeing
 | A12 | Coupons | Percentage or fixed amount, minimum order, maximum discount, dates, total uses and uses per customer | Must |
 | A13 | Customers | View profile and orders; block an account; handle data deletion requests | Must |
 | A14 | Feedback | Approve, hide or reply to reviews; assign and close contact messages | Must |
-| A15 | Home page | Change the banner, featured set and section order without a developer | Should |
-| A16 | Settings | Delivery charges, return window, cash on delivery limit, support contacts and policy text | Must |
+| A15 | Home page | Change the banner, featured set and section order without a developer; brand-wide words and colours stay in the brand config | Should |
+| A16 | Settings | Delivery charges, return window, cash on delivery limit, support contacts and policy text; these override the brand config's launch defaults | Must |
 | A17 | Staff and log | Give roles; see who changed prices, stock, coupons and refunds, and when | Must |
 
 ### Role access
@@ -188,8 +188,26 @@ trendly/
     database/    Prisma schema and migrations
     shared/      types, validation, price rules
     api-client/  typed API calls for store and admin
-    theme/       colours, fonts, spacing
+    brand/       the one brand config: name, logo, colours, words, feature switches
+    theme/       spacing and sizes, with colours and fonts taken from brand
 ```
+
+### Brand configuration
+
+The code holds no store name, logo, colour or brand wording of its own. All of them live in one file, `packages/brand/src/brand.config.ts`, so the shop can be rebranded, or the same code run for another store, by editing that file and deploying.
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| B1 | One file sets the store name, short code, tagline, description and logo; the logo falls back to the name as text when none is set | Must |
+| B2 | The same file sets the colours by role (main, text on main, accent, feature, background, surface, text, muted text, borders) and the fonts; apps use only these role names | Must |
+| B3 | Home page words, contact details, social links and language come from the same file | Must |
+| B4 | Feature switches turn whole features on or off everywhere: wishlist, reviews, coupons, guest checkout, cash on delivery (D1), PIN code check (D3, D7) and WhatsApp chat (D5) | Must |
+| B5 | A wrong value, such as a colour that is not a hex code, stops the build with a message naming the field | Must |
+| B6 | The website's page title, description, theme colour and app name, and the admin panel's title, come from the same file | Must |
+
+**Brand config or admin settings.** The brand config changes rarely and needs a deploy. Anything the owner changes day to day stays in the admin panel: delivery charges, return window, cash on delivery limit and policy text (A16), and the home page banner and sections (A15). Contact details start in the brand config and move to the admin Settings page once A16 is built; the Settings value then wins.
+
+Prices stay in rupees, stored as whole paise, whatever the brand; currency is not a brand setting.
 
 ### Hosting
 

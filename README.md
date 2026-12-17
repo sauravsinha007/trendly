@@ -10,7 +10,8 @@ Online jewellery store: customer website (later iOS and Android), admin panel an
 | `packages/database` | Prisma schema, migrations and first products |
 | `packages/shared` | Types, validation and price formatting |
 | `packages/api-client` | Typed API calls used by the store and admin |
-| `packages/theme` | Brand colours, sizes and spacing |
+| `packages/brand` | The one brand config: name, logo, colours, words and feature switches |
+| `packages/theme` | Sizes and spacing, with colours and fonts from `packages/brand` |
 
 ## First-time setup
 
@@ -31,6 +32,10 @@ Commit the new folder in `packages/database/prisma/migrations`.
 - Admin: http://localhost:5173
 - API: http://localhost:4000/v1/health
 
+## Change the brand
+
+Edit `packages/brand/src/brand.config.ts`, then restart `pnpm dev` or run `pnpm build`. It sets the store name, logo, colours, fonts, home page words, contact and social links, language and feature switches for the website, the app and the admin panel. A wrong value stops the build and names the field.
+
 ## Before you push
 
 ```bash
@@ -40,6 +45,7 @@ pnpm typecheck && pnpm test && pnpm build
 ## Rules
 
 - Never commit `.env` or any key. `VITE_` and `EXPO_PUBLIC_` values are visible to everyone.
-- Work on a branch and open a pull request into `main`.
+- Work on a branch from `develop` and open a pull request into `develop`; `main` is production and takes pull requests from `develop`.
+- Never write the store name, a colour or brand wording in an app; read it from `@trendly/brand` and `@trendly/theme`.
 - Prices are whole paise. The API decides every price and total.
 - Admin changes to data wait until staff login is in place.

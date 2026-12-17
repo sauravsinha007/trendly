@@ -1,9 +1,11 @@
+import { brand } from '@trendly/brand';
 import type { Product } from '@trendly/shared';
-import { colors, fontSize, space, touchTarget } from '@trendly/theme';
+import { colors, fonts, fontSize, space, touchTarget } from '@trendly/theme';
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/api';
+import { Footer } from '@/components/Footer';
 import { ProductCard } from '@/components/ProductCard';
 
 type State =
@@ -30,18 +32,16 @@ export default function Home() {
 
   return (
     <ScrollView>
-      <Stack.Screen options={{ title: 'Trendly' }} />
+      <Stack.Screen options={{ title: brand.name }} />
       <View style={styles.hero}>
         <Text role="heading" aria-level={1} style={styles.headline}>
-          Everyday gold, without the gold price
+          {brand.copy.heroTitle}
         </Text>
-        <Text style={styles.intro}>
-          Fashion necklaces, bangles, earrings and matching sets, for college, work and everything after.
-        </Text>
+        {brand.copy.heroText !== '' && <Text style={styles.intro}>{brand.copy.heroText}</Text>}
       </View>
       <View style={styles.section}>
         <Text role="heading" aria-level={2} style={styles.title}>
-          The collection
+          {brand.copy.collectionTitle}
         </Text>
         {state.kind === 'loading' && <Text style={styles.note}>Loading the collection…</Text>}
         {state.kind === 'failed' && (
@@ -60,24 +60,27 @@ export default function Home() {
           </View>
         )}
       </View>
+      <Footer />
     </ScrollView>
   );
 }
 
+const heading = fonts.heading ? { fontFamily: fonts.heading } : {};
+
 const styles = StyleSheet.create({
-  hero: { backgroundColor: colors.navy, padding: space.lg, paddingVertical: space.xxl, gap: space.md },
-  headline: { color: colors.white, fontSize: fontSize.hero, lineHeight: 48, maxWidth: 560 },
-  intro: { color: colors.textOnNavy, fontSize: fontSize.lg, lineHeight: 27, maxWidth: 480 },
+  hero: { backgroundColor: colors.primary, padding: space.lg, paddingVertical: space.xxl, gap: space.md },
+  headline: { color: colors.onPrimary, fontSize: fontSize.hero, lineHeight: 48, maxWidth: 560, ...heading },
+  intro: { color: colors.textOnPrimaryMuted, fontSize: fontSize.lg, lineHeight: 27, maxWidth: 480 },
   section: { padding: space.md, paddingVertical: space.xl, gap: space.lg },
-  title: { color: colors.navy, fontSize: fontSize.xl },
+  title: { color: colors.text, fontSize: fontSize.xl, ...heading },
   note: { color: colors.textMuted, fontSize: fontSize.md },
   failed: { gap: space.md, alignItems: 'flex-start' },
   retry: {
     minHeight: touchTarget,
     justifyContent: 'center',
     paddingHorizontal: space.lg,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.primary,
   },
-  retryText: { color: colors.white, fontSize: fontSize.md, fontWeight: '600' },
+  retryText: { color: colors.onPrimary, fontSize: fontSize.md, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
 });
