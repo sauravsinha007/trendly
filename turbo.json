@@ -12,7 +12,7 @@
     "test": { "dependsOn": ["^build"] },
     "dev": {
       "dependsOn": ["^build"],
-      "passThroughEnv": ["DATABASE_URL", "PORT", "CORS_ORIGINS"],
+      "passThroughEnv": ["APP_ENV", "DATABASE_URL", "DIRECT_DATABASE_URL", "PORT", "CORS_ORIGINS"],
       "cache": false,
       "persistent": true
     }

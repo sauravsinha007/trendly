@@ -224,18 +224,19 @@ Prices stay in rupees, stored as whole paise, whatever the brand; currency is no
 
 ### Environments
 
-Dev and prod share code and nothing else: each has its own database, keys and web addresses. Dev is set up first; prod is created just before launch.
+Local, dev and prod share code and nothing else: each has its own database branch, keys and web addresses. `APP_ENV` (`local`, `dev` or `prod`) picks which one a process uses. Dev is set up first; prod is created just before launch.
 
-| Part | Dev | Prod |
-| --- | --- | --- |
-| GitHub branch | `develop` | `main` |
-| Neon project `trendly` | Branch `develop` | Branch `production` (default) |
-| API on Render | `trendly-api-dev`, free instance | `trendly-api`, paid instance |
-| Store and admin on Vercel | `trendly-store-dev`, `trendly-admin-dev` | `trendly-store`, `trendly-admin` |
-| Razorpay | Test keys | Live keys |
-| Data | Sample products, no real customers | Real products, customers and orders |
+| Part | Local | Dev | Prod |
+| --- | --- | --- | --- |
+| Settings | `.env.local` | Render and Vercel (`.env.dev` for commands run from a laptop) | Render and Vercel only, never a file |
+| GitHub branch | any feature branch | `develop` | `main` |
+| Neon project `trendly` | Branch `local` | Branch `develop` | Branch `production` (default) |
+| API | Your machine, port 4000 | `trendly-api-dev` on Render, free instance | `trendly-api` on Render, paid instance |
+| Store and admin | Your machine, ports 8081 and 5173 | `trendly-store-dev`, `trendly-admin-dev` on Vercel | `trendly-store`, `trendly-admin` on Vercel |
+| Razorpay | Test keys | Test keys | Live keys |
+| Data | Sample products, free to break | Sample products, no real customers | Real products, customers and orders |
 
-Changes go to `develop` first and reach `main` through a pull request once they work on dev. Real customer data is never copied to dev.
+Changes go to `develop` first and reach `main` through a pull request once they work on dev. Real customer data is never copied to local or dev.
 
 **First technical check:** build one product page in Expo Router and measure its speed and Google preview. If it misses the quality targets below, move the website to Next.js before building more pages.
 

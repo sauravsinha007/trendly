@@ -26,7 +26,7 @@ pnpm install
 pnpm dev                       # everything; or dev:store, dev:admin, dev:api
 pnpm typecheck && pnpm test && pnpm build   # run all three before pushing
 pnpm db:migrate --name <name>  # schema change; commit the new migration folder
-pnpm db:deploy                 # apply committed migrations (new machine or branch)
+pnpm db:deploy                 # apply committed migrations to local; db:deploy:dev for dev
 ```
 
 ## Brand: never hard-code it
@@ -47,7 +47,18 @@ The code is white-label. `packages/brand/src/brand.config.ts` is the only place 
 
 ## Database
 
-Neon project `trendly` (`falling-glitter-89067331`, Singapore) has two branches: `develop` for local work and the dev deployment, and `production` (default) for live data. `.env` points at `develop`. Never run migrations by hand against `production`, never seed it with sample data, and never copy real customer data into `develop`.
+Neon project `trendly` (`falling-glitter-89067331`, Singapore) has three branches, one per environment. `APP_ENV` picks the environment (default `local`); `loadAppEnv()` in `packages/database/src/app-env.ts` loads `.env.<APP_ENV>` from the repo root, and values already set (Render, Vercel) always win.
+
+| `APP_ENV` | File | Neon branch |
+| --- | --- | --- |
+| `local` | `.env.local` | `local` (`br-still-surf-bipjd495`) |
+| `dev` | `.env.dev` | `develop` (`br-floral-scene-bi9p7np7`) |
+| `prod` | none, Render settings only | `production` (`br-nameless-band-biiwunip`) |
+
+- Commit only `.env.*.example`. Never write the production password into any file.
+- Schema changes: `pnpm db:migrate --name <name>` on local, commit the migration, then `pnpm db:deploy:dev`. Production migrations run in Render's deploy step. The Prisma config refuses `migrate dev` and `migrate reset` outside local, and the seed refuses prod.
+- Never copy real customer data into `local` or `develop`.
+- New server settings go into the Zod schema in `apps/api/src/env.ts` and all three templates.
 
 ## Rules that must not break
 

@@ -15,12 +15,12 @@ Online jewellery store: customer website (later iOS and Android), admin panel an
 
 ## First-time setup
 
-You need Node.js 22.12 or newer, pnpm 10 and access to the Neon project `trendly` (Singapore). Local work uses its `develop` branch, never `production`.
+You need Node.js 22.12 or newer, pnpm 10 and access to the Neon project `trendly` (Singapore).
 
 ```bash
 corepack enable
 pnpm install
-cp .env.example .env              # then paste in the develop branch's two connection strings
+cp .env.local.example .env.local  # then put in the password from Neon (branch "local" > Connect)
 pnpm db:deploy                    # creates the tables from the committed migrations
 pnpm db:seed                      # adds 4 categories and 13 products (once per branch)
 pnpm dev                          # starts everything
@@ -43,6 +43,18 @@ pnpm --filter @trendly/brand logo
 ```
 
 It makes the header logo, the stacked logo and the square app icon from it.
+
+## Environments
+
+| `APP_ENV` | Settings file | Neon branch | Used for |
+| --- | --- | --- | --- |
+| `local` (default) | `.env.local` | `local` | Your machine: `pnpm dev`, `pnpm db:*` |
+| `dev` | `.env.dev` | `develop` | Shared dev site; from your machine only `pnpm db:deploy:dev` and `pnpm db:seed:dev` |
+| `prod` | none: Render settings | `production` | Live shop. `.env.prod.example` only lists the variables |
+
+Only the `*.example` templates are committed. Deployed apps read their settings from Render and Vercel, never from a file. `prisma migrate dev` runs only on local, and the seed never runs on prod.
+
+To run your local API against dev data: `APP_ENV=dev pnpm dev:api`.
 
 ## Before you push
 

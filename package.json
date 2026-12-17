@@ -14,7 +14,9 @@
     "db:generate": "pnpm --filter @trendly/database db:generate",
     "db:migrate": "pnpm --filter @trendly/database db:migrate",
     "db:deploy": "pnpm --filter @trendly/database db:deploy",
+    "db:deploy:dev": "APP_ENV=dev pnpm --filter @trendly/database db:deploy",
     "db:seed": "turbo run build --filter=@trendly/database && pnpm --filter @trendly/database db:seed",
+    "db:seed:dev": "turbo run build --filter=@trendly/database && APP_ENV=dev pnpm --filter @trendly/database db:seed",
     "db:studio": "pnpm --filter @trendly/database db:studio"
   },
   "devDependencies": {

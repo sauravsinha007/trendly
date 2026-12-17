@@ -1,12 +1,13 @@
-import { existsSync } from 'node:fs';
-import { loadEnvFile } from 'node:process';
+import { loadAppEnv, missingSetting } from './app-env.js';
 import { createDatabase, type Finish } from './index.js';
 
-const envFile = new URL('../../../.env', import.meta.url);
-if (existsSync(envFile)) loadEnvFile(envFile);
+const appEnv = loadAppEnv();
+// Sample products are for local and dev only. Production gets the owner's real catalogue.
+if (appEnv === 'prod') throw new Error('The seed adds sample products and never runs on prod.');
 
 const url = process.env.DATABASE_URL;
-if (!url) throw new Error('DATABASE_URL is missing. Copy .env.example to .env and fill it in.');
+if (!url) throw new Error(missingSetting('DATABASE_URL', appEnv));
+console.log(`Seeding ${appEnv}…`);
 
 const categories = [
   ['necklaces', 'Necklaces'],
