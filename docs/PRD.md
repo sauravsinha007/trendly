@@ -198,7 +198,7 @@ The code holds no store name, logo, colour or brand wording of its own. All of t
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| B1 | One file sets the store name, short code, tagline, description and logo; the logo falls back to the name as text when none is set | Must |
+| B1 | One file sets the store name, short code, tagline, description and logo. The logo files sit beside it in `packages/brand/assets`; one command makes the header logo, the stacked logo and the square app and browser icon from a single source image. The logo can be switched off to show the name as text | Must |
 | B2 | The same file sets the colours by role (main, text on main, accent, feature, background, surface, text, muted text, borders) and the fonts; apps use only these role names | Must |
 | B3 | Home page words, contact details, social links and language come from the same file | Must |
 | B4 | Feature switches turn whole features on or off everywhere: wishlist, reviews, coupons, guest checkout, cash on delivery (D1), PIN code check (D3, D7) and WhatsApp chat (D5) | Must |

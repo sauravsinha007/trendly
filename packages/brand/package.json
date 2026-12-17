@@ -5,13 +5,17 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./assets/*": "./assets/*"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "logo": "node scripts/make-logo-files.cjs"
   },
   "dependencies": { "zod": "catalog:" },
-  "devDependencies": { "typescript": "catalog:", "vitest": "catalog:" }
+  "devDependencies": { "pngjs": "3.4.0", "typescript": "catalog:", "vitest": "catalog:" }
 }

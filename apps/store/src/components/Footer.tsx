@@ -17,7 +17,7 @@ export function Footer() {
 
   return (
     <View role="contentinfo" style={styles.footer}>
-      <Logo />
+      <Logo variant="stacked" height={88} />
       <Text style={styles.tagline}>{brand.tagline}</Text>
       {links.length > 0 && (
         <View style={styles.links}>

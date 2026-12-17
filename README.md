@@ -36,6 +36,14 @@ Commit the new folder in `packages/database/prisma/migrations`.
 
 Edit `packages/brand/src/brand.config.ts`, then restart `pnpm dev` or run `pnpm build`. It sets the store name, logo, colours, fonts, home page words, contact and social links, language and feature switches for the website, the app and the admin panel. A wrong value stops the build and names the field.
 
+To change the logo, replace `packages/brand/assets/logo-original.png` (a one-colour logo, symbol above the name, on a plain background) and run:
+
+```bash
+pnpm --filter @trendly/brand logo
+```
+
+It makes the header logo, the stacked logo and the square app icon from it.
+
 ## Before you push
 
 ```bash

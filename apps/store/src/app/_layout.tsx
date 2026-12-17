@@ -14,7 +14,6 @@ export default function RootLayout() {
         <meta name="description" content={brand.description} />
         <meta name="theme-color" content={colors.primary} />
         <meta property="og:site_name" content={brand.name} />
-        {brand.logo.url ? <link rel="icon" href={brand.logo.url} /> : null}
       </Head>
       <StatusBar style="light" />
       <Stack

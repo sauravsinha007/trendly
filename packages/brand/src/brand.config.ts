@@ -21,17 +21,18 @@ export const brandConfig: Brand = {
   description:
     'Fashion necklaces, bangles, earrings and matching sets, delivered across India.',
 
+  // Files are in packages/brand/assets. To change the logo, replace
+  // assets/logo-original.png and run `pnpm --filter @trendly/brand logo`.
   logo: {
-    // For example 'https://cdn.example.com/brand/logo.svg' or '/brand/logo.svg'.
-    url: null,
+    useImage: true,
     alt: 'Trendly',
   },
 
-  // Taken from the approved home page design and the Trendly logo.
+  // Taken from the approved home page design and the Trendly logo (navy #0F2052, gold #DFAC40).
   colors: {
     primary: '#0F2052',
     onPrimary: '#FFFFFF',
-    accent: '#DEAA3E',
+    accent: '#DFAC40',
     feature: '#0B3B2E',
     background: '#FFFFFF',
     surface: '#EEF1F8',

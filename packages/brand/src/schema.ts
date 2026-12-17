@@ -4,11 +4,6 @@ const hexColor = z
   .string()
   .regex(/^#(?:[0-9a-fA-F]{3}){1,2}$/, 'must be a hex colour such as #0F2052');
 
-/** An https address, or a path from the site root such as /brand/logo.svg. */
-const assetUrl = z
-  .string()
-  .refine((value) => value.startsWith('/') || value.startsWith('https://'), 'must start with / or https://');
-
 export const brandSchema = z.object({
   /** Shown in page titles, the header, emails and app stores. */
   name: z.string().min(1).max(40),
@@ -18,9 +13,13 @@ export const brandSchema = z.object({
   /** One or two sentences for search results and link previews. */
   description: z.string().max(300),
 
+  /**
+   * The logo files themselves are in packages/brand/assets. To change the logo,
+   * replace assets/logo-original.png and run `pnpm --filter @trendly/brand logo`.
+   */
   logo: z.object({
-    /** Leave null to show the name as text in the brand font and colours. */
-    url: assetUrl.nullable(),
+    /** False shows the name as text in the brand colours instead of the logo files. */
+    useImage: z.boolean(),
     /** Read aloud by screen readers. */
     alt: z.string().min(1),
   }),

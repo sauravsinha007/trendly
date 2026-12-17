@@ -2,6 +2,7 @@ import { brandConfig } from './brand.config.js';
 import { brandSchema, type Brand, type BrandFeature } from './schema.js';
 
 export { brandSchema, type Brand, type BrandFeature };
+export { logoFiles } from './logo-files.js';
 
 /** Checks a brand config and explains every wrong field at once. */
 export function parseBrand(input: unknown): Brand {

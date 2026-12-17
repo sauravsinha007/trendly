@@ -10,7 +10,6 @@ function brandHtml(): Plugin {
     BRAND_NAME: brand.name,
     BRAND_LANGUAGE: brand.locale.language,
     BRAND_THEME_COLOR: brand.colors.primary,
-    BRAND_ICON: brand.logo.url ? `<link rel="icon" href="${escape(brand.logo.url)}" />` : '',
   };
   return {
     name: 'brand-html',
@@ -19,7 +18,7 @@ function brandHtml(): Plugin {
       order: 'pre',
       handler: (html) =>
         html.replace(/%(BRAND_[A-Z_]+)%/g, (match, key: string) =>
-          key === 'BRAND_ICON' ? values[key]! : key in values ? escape(values[key]!) : match,
+          key in values ? escape(values[key]!) : match,
         ),
     },
   };

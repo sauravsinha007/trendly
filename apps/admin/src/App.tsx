@@ -1,5 +1,6 @@
 import { createApiClient } from '@trendly/api-client';
-import { brand } from '@trendly/brand';
+import { brand, logoFiles } from '@trendly/brand';
+import logoUrl from '@trendly/brand/assets/logo-horizontal.png';
 import { formatPaise, type Product } from '@trendly/shared';
 import { useEffect, useState } from 'react';
 
@@ -28,7 +29,17 @@ export function App() {
   return (
     <>
       <header>
-        {brand.logo.url ? <img src={brand.logo.url} alt={brand.logo.alt} height={28} /> : brand.name} admin
+        {brand.logo.useImage ? (
+          <img
+            src={logoUrl}
+            alt={brand.logo.alt}
+            height={28}
+            width={Math.round((28 * logoFiles.horizontal.width) / logoFiles.horizontal.height)}
+          />
+        ) : (
+          brand.name
+        )}{' '}
+        admin
       </header>
       <main>
         <h1>Products</h1>

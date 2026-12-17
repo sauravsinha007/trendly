@@ -38,7 +38,9 @@ The code is white-label. `packages/brand/src/brand.config.ts` is the only place 
 - Admin `index.html` gets brand values through `%BRAND_…%` placeholders, filled by the plugin in `apps/admin/vite.config.ts`.
 - Store app name, slug, scheme and colours come from `apps/store/app.config.ts`; there is no `app.json`. Web page title, description and theme colour are set with `expo-router/head` in `apps/store/src/app/_layout.tsx`.
 - Do not add `apps/store/src/app/+html.tsx`: with Expo SDK 58 here, a custom HTML shell stops the web export from adding its scripts, so the page never loads its code.
-- Show the logo with the store's `<Logo />` component. It falls back to the name as text when `brand.logo.url` is null.
+- Logo files live in `packages/brand/assets`: `logo-original.png` (the source), `logo.png` (symbol above name), `logo-horizontal.png` (symbol beside name), `icon.png` (square, app icon and browser tab). To change the logo, replace `logo-original.png` and run `pnpm --filter @trendly/brand logo`; it remakes the other three and `src/logo-files.ts` (their sizes; never edit that file by hand). Never copy logo files into an app.
+- Import logo files from the package, such as `import logo from '@trendly/brand/assets/logo-horizontal.png'`, and size them with `logoFiles` from `@trendly/brand`. In the store use the `<Logo variant="horizontal" | "stacked" />` component, which shows the name as text when `brand.logo.useImage` is false.
+- The logo is gold on a transparent background, so place it on `colors.primary` (or another dark colour); gold on white is too faint to read.
 - A new brand field goes into `packages/brand/src/schema.ts` (with a comment saying what it is for) and `brand.config.ts`, then is read through `brand`. A new feature switch goes under `features`, and code checks it with `isFeatureOn`.
 - Things the owner changes day to day (delivery charges, return window, policies, home page banner) belong in admin settings, PRD A15 and A16, not in the brand config.
 

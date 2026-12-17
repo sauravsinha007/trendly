@@ -16,9 +16,9 @@ describe('brand config', () => {
     expect(() => parseBrand(broken)).toThrow(/brand\.slug[\s\S]*brand\.colors\.primary/);
   });
 
-  it('refuses a logo address that is not https or a site path', () => {
-    const broken = { ...brandConfig, logo: { ...brandConfig.logo, url: 'http://example.com/logo.png' } };
-    expect(() => parseBrand(broken)).toThrow(/brand\.logo\.url/);
+  it('refuses a logo without a description for screen readers', () => {
+    const broken = { ...brandConfig, logo: { ...brandConfig.logo, alt: '' } };
+    expect(() => parseBrand(broken)).toThrow(/brand\.logo\.alt/);
   });
 
   it('reads feature switches', () => {
