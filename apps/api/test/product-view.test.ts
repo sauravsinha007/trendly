@@ -11,6 +11,8 @@ const base: ProductRow = {
   description: null,
   finish: 'GOLD',
   stone: 'Blue eye',
+  material: null,
+  care: null,
   category: { slug: 'bangles-and-bracelets', name: 'Bangles and bracelets' },
   options: [],
   variants: [],

@@ -9,6 +9,8 @@ export const productSelect = {
   description: true,
   finish: true,
   stone: true,
+  material: true,
+  care: true,
   category: { select: { slug: true, name: true } },
   options: {
     select: { name: true, values: { select: { value: true }, orderBy: { position: 'asc' } } },
@@ -65,6 +67,8 @@ export function toProduct(row: ProductRow): Product {
     description: row.description,
     finish: row.finish,
     stone: row.stone,
+    material: row.material,
+    care: row.care,
     category: row.category,
     pricePaise: cheapest?.pricePaise ?? null,
     mrpPaise: cheapest?.mrpPaise ?? null,

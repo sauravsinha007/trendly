@@ -238,7 +238,7 @@ Local, dev and prod share code and nothing else: each has its own database branc
 
 Changes go to `develop` first and reach `main` through a pull request once they work on dev. Real customer data is never copied to local or dev.
 
-**First technical check:** build one product page in Expo Router and measure its speed and Google preview. If it misses the quality targets below, move the website to Next.js before building more pages.
+**First technical check:** build one product page in Expo Router and measure its speed and Google preview. If it misses the quality targets below, move the website to Next.js before building more pages. Done in December 2026: Expo Router passes both, provided photos are served resized; see [product-page-check.md](product-page-check.md).
 
 ### Main data
 

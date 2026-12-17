@@ -36,6 +36,8 @@ export const productSchema = z.object({
   description: z.string().nullable(),
   finish: finishSchema,
   stone: z.string().nullable(),
+  material: z.string().nullable(),
+  care: z.string().nullable(),
   category: categorySchema,
   /** Lowest price among the variants ("from" price on listings). Null if none is priced. */
   pricePaise: z.number().int().nonnegative().nullable(),
