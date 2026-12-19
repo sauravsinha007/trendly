@@ -1,5 +1,10 @@
+import type { Product } from '@trendly/shared';
 import { createElement } from 'react';
 import { Image, Platform, StyleSheet } from 'react-native';
+
+/** The smaller copies of an uploaded photo, for srcSet. Undefined for samples, which have one size. */
+export const srcSetOf = (image: Product['images'][number]) =>
+  image.sizes.length > 1 ? image.sizes.map((size) => `${size.url} ${size.width}w`).join(', ') : undefined;
 
 interface PhotoProps {
   url: string;

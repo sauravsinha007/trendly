@@ -2,12 +2,16 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma, PrismaClient } from '@trendly/database';
 import type { Category, Product, ProductList, ProductQuery } from '@trendly/shared';
 import { DATABASE } from '../database.module.js';
+import { PhotoStore } from '../photos/photo-store.js';
 import { productSelect, toProduct } from './product-view.js';
 
 @Injectable()
 export class ProductsService {
   private readonly db: PrismaClient;
-  constructor(@Inject(DATABASE) db: object) {
+  constructor(
+    @Inject(DATABASE) db: object,
+    @Inject(PhotoStore) private readonly photos: PhotoStore,
+  ) {
     this.db = db as PrismaClient;
   }
 
@@ -27,7 +31,7 @@ export class ProductsService {
       }),
       this.db.product.count({ where }),
     ]);
-    return { items: items.map(toProduct), total };
+    return { items: items.map((row) => toProduct(row, this.photos)), total };
   }
 
   async findBySlug(slug: string): Promise<Product | null> {
@@ -35,7 +39,7 @@ export class ProductsService {
       where: { slug, status: 'ACTIVE', category: { hidden: false } },
       select: productSelect,
     });
-    return row && toProduct(row);
+    return row && toProduct(row, this.photos);
   }
 
   categories(): Promise<Category[]> {

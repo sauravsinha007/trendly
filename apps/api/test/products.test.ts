@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { configureApp } from '../src/app.js';
 import { HealthController } from '../src/health/health.controller.js';
 import { DATABASE } from '../src/database.module.js';
+import { PhotoStore } from '../src/photos/photo-store.js';
 import { ProductsController } from '../src/products/products.controller.js';
 import { ProductsService } from '../src/products/products.service.js';
 
@@ -25,7 +26,7 @@ let url: string;
 beforeAll(async () => {
   const module = await Test.createTestingModule({
     controllers: [HealthController, ProductsController],
-    providers: [ProductsService, { provide: DATABASE, useValue: db }],
+    providers: [ProductsService, { provide: DATABASE, useValue: db }, { provide: PhotoStore, useValue: new PhotoStore({}) }],
   }).compile();
   app = module.createNestApplication();
   configureApp(app, ['https://shop.example']);

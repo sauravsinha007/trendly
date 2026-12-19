@@ -1,0 +1,23 @@
+meta {
+  name: Staff list
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{trendly_baseUrl_local}}/admin/staff
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Admins only: a staff login gets 403.
+}

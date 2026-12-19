@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { productHref } from '@/catalogue';
 import { bodyFont, headingFont } from '@/type';
 import { web } from '@/web';
-import { Photo } from '../Photo';
+import { Photo, srcSetOf } from '../Photo';
 
 /** Pieces with a photo of them being worn (ProductImage.isWorn). Hidden when there are none. */
 export function Worn({ products }: { products: Product[] }) {
@@ -27,7 +27,7 @@ export function Worn({ products }: { products: Product[] }) {
           <Link key={product.id} href={productHref(product)} asChild>
             <Pressable style={styles.item}>
               <View style={styles.photo}>
-                <Photo url={photo!.url} alt={photo!.alt} />
+                <Photo url={photo!.url} alt={photo!.alt} srcSet={srcSetOf(photo!)} sizes="(min-width: 900px) 256px, 60vw" />
               </View>
               <Text style={styles.name}>{product.name}</Text>
             </Pressable>

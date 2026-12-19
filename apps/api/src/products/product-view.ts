@@ -1,5 +1,7 @@
 import type { Prisma } from '@trendly/database';
 import type { Product } from '@trendly/shared';
+import type { PhotoStore } from '../photos/photo-store.js';
+import { photoAddress } from '../photos/photo-view.js';
 
 /** What the API reads for a product. Internal fields such as SKU and stock counts never leave it. */
 export const productSelect = {
@@ -30,11 +32,13 @@ export const productSelect = {
   images: {
     select: {
       url: true,
+      storageKey: true,
+      widths: true,
       alt: true,
       isWorn: true,
       optionValue: { select: { value: true, option: { select: { name: true } } } },
     },
-    orderBy: { position: 'asc' },
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
   },
 } satisfies Prisma.ProductSelect;
 
@@ -46,7 +50,7 @@ export function sellable(stock: { onHand: number; held: number; amazonBuffer: nu
 }
 
 /** Turns a database row into the public product shape. */
-export function toProduct(row: ProductRow): Product {
+export function toProduct(row: ProductRow, store: Pick<PhotoStore, 'address'>): Product {
   const variants = row.variants.map((variant) => ({
     id: variant.id,
     options: Object.fromEntries(variant.optionValues.map((ov) => [ov.option.name, ov.optionValue.value])),
@@ -76,12 +80,16 @@ export function toProduct(row: ProductRow): Product {
     available: variants.some((variant) => variant.available),
     options: row.options.map((option) => ({ name: option.name, values: option.values.map((v) => v.value) })),
     variants,
-    images: row.images.map((image) => ({
-      url: image.url,
-      alt: image.alt,
-      option: image.optionValue?.option.name ?? null,
-      value: image.optionValue?.value ?? null,
-      worn: image.isWorn,
-    })),
+    images: row.images.flatMap((image) => {
+      const address = photoAddress(image, store);
+      if (!address) return [];
+      return {
+        ...address,
+        alt: image.alt,
+        option: image.optionValue?.option.name ?? null,
+        value: image.optionValue?.value ?? null,
+        worn: image.isWorn,
+      };
+    }),
   };
 }

@@ -48,6 +48,9 @@ model Product {
   status      ProductStatus    @default(DRAFT)
   categoryId  String
   category    Category         @relation(fields: [categoryId], references: [id])
+  /// Null until tax is set up.
+  taxClassId  String?
+  taxClass    TaxClass?        @relation(fields: [taxClassId], references: [id], onDelete: Restrict)
   options     ProductOption[]
   variants    ProductVariant[]
   images      ProductImage[]
@@ -55,6 +58,7 @@ model Product {
   updatedAt   DateTime         @updatedAt
 
   @@index([status, categoryId])
+  @@index([taxClassId])
 }
 
 /// A choice the customer makes, such as "Size" or "Colour". A product with no
@@ -92,20 +96,30 @@ model ProductOptionValue {
 /// such as Size 2.4 + Colour Red. A product without options has exactly one
 /// variant with no option values. Orders will point at a variant.
 model ProductVariant {
-  id           String               @id @default(uuid(7))
-  productId    String
-  product      Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sku          String               @unique
-  /// Whole paise. Null until the owner sets a price; such a variant cannot be bought.
-  pricePaise   Int?
-  mrpPaise     Int?
-  position     Int                  @default(0)
+  id                  String               @id @default(uuid(7))
+  productId           String
+  product             Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku                 String               @unique
+  /// All prices are whole paise, and null means not set yet.
+  /// Selling price: what customers see and pay. A variant without one cannot be bought.
+  pricePaise          Int?
+  /// Printed maximum retail price. No selling price may be above it.
+  mrpPaise            Int?
+  /// The four below are for the admin panel only. The public API never sends them.
+  wholesalePricePaise Int?
+  amazonPricePaise    Int?
+  flipkartPricePaise  Int?
+  deliveryChargePaise Int?
+  /// Packed weight in grams, for courier booking.
+  weightGrams         Int?
+  position            Int                  @default(0)
   /// Hidden variants are kept for old orders but not offered.
-  hidden       Boolean              @default(false)
-  optionValues VariantOptionValue[]
-  stock        Stock?
-  createdAt    DateTime             @default(now())
-  updatedAt    DateTime             @updatedAt
+  hidden              Boolean              @default(false)
+  optionValues        VariantOptionValue[]
+  stock               Stock?
+  stockChanges        StockChange[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
   @@index([productId, position])
 }
@@ -132,7 +146,13 @@ model ProductImage {
   /// Set when the photo shows one option value, such as the Red one. Null: the whole product.
   optionValueId String?
   optionValue   ProductOptionValue? @relation(fields: [optionValueId], references: [id], onDelete: SetNull)
-  url           String
+  /// Address of a sample photo served by the store website. Null for uploaded photos.
+  url           String?
+  /// Folder of an uploaded photo in Cloudflare R2, holding one WebP file per width, such
+  /// as <storageKey>/800.webp. The web address is built from it when read (PHOTO_BASE_URL),
+  /// so moving to our own domain changes no rows. Null for sample photos.
+  storageKey    String?             @unique
+  widths        Int[]
   alt           String
   position      Int                 @default(0)
   isWorn        Boolean             @default(false)
@@ -142,10 +162,216 @@ model ProductImage {
 
 /// Stock is counted per variant. Website stock = onHand - held - amazonBuffer (R10).
 model Stock {
-  variantId    String         @id
+  variantId     String         @id
+  variant       ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  onHand        Int            @default(0)
+  held          Int            @default(0)
+  amazonBuffer  Int            @default(0)
+  /// The admin panel warns when website stock is at or below this.
+  lowStockLevel Int            @default(2)
+  updatedAt     DateTime       @updatedAt
+}
+
+/// A group of products taxed the same way, such as "Imitation jewellery".
+/// Tables only for now: nothing reads them until tax is built, after the CA
+/// confirms the HSN codes and rates (PRD D8).
+model TaxClass {
+  id        String    @id @default(uuid(7))
+  name      String    @unique
+  /// The code printed on GST invoices.
+  hsnCode   String?
+  rates     TaxRate[]
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+/// The GST rate of a class from a date onwards. When the government changes a rate,
+/// add a row; never edit an old one, so past orders can still be explained.
+/// The CGST, SGST and IGST split follows from the delivery state, so it is not stored.
+model TaxRate {
+  id              String   @id @default(uuid(7))
+  taxClassId      String
+  taxClass        TaxClass @relation(fields: [taxClassId], references: [id], onDelete: Restrict)
+  /// Hundredths of a percent, so 3% is 300 and 0.25% is 25.
+  rateBasisPoints Int
+  startsOn        DateTime @db.Date
+  createdAt       DateTime @default(now())
+
+  @@unique([taxClassId, startsOn])
+}
+
+enum StockReason {
+  NEW_STOCK
+  SOLD_ELSEWHERE
+  DAMAGED
+  RETURNED
+  COUNT_FIXED
+  OTHER
+}
+
+/// Every change to the count in hand, with why and who (A6). Rows are only ever added.
+model StockChange {
+  id           String         @id @default(uuid(7))
+  variantId    String
   variant      ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
-  onHand       Int            @default(0)
-  held         Int            @default(0)
-  amazonBuffer Int            @default(0)
-  updatedAt    DateTime       @updatedAt
+  staffId      String?
+  staff        User?          @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  onHandBefore Int
+  onHandAfter  Int
+  reason       StockReason
+  note         String?
+  createdAt    DateTime       @default(now())
+
+  @@index([variantId, createdAt])
+}
+
+/// What kind of user this is. New sign-ups are always CUSTOMER; only an admin
+/// makes someone staff, and no route takes userType from a customer.
+enum UserType {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+/// What a staff member may do (PRD "Role access"). The rules themselves are in
+/// packages/shared/src/staff.ts.
+enum StaffRole {
+  CATALOGUE
+  ORDERS
+}
+
+/// Everyone with an account: admins, staff and customers (A1, A17, C16). Guests who
+/// check out without an account get no row. Passwords are in Account. People are
+/// switched off, never deleted, so the activity log keeps its names.
+model User {
+  id            String        @id @default(uuid(7))
+  /// Always lower case, so one person cannot be added twice.
+  email         String        @unique
+  /// True once they have entered a code sent to this address.
+  emailVerified Boolean       @default(false)
+  name          String
+  phone         String?
+  /// Needed by the login library; not used.
+  image         String?
+  userType      UserType      @default(CUSTOMER)
+  /// Set for STAFF and for nobody else (checked by the database).
+  staffRole     StaffRole?
+  active        Boolean       @default(true)
+  accounts      Account[]
+  sessions      Session[]
+  activities    ActivityLog[]
+  stockChanges  StockChange[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([userType])
+}
+
+/// How a person signs in. One row per way; "credential" is email and password.
+/// Account, Session and Verification follow the Better Auth library's layout.
+model Account {
+  id                    String    @id @default(uuid(7))
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  providerId            String
+  accountId             String
+  /// Hashed with scrypt. Never select it outside the login code.
+  password              String?
+  /// For signing in with Google and the like, not used yet.
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+/// Who is signed in, one row per browser. Deleting a row signs that browser out.
+model Session {
+  id        String   @id @default(uuid(7))
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Codes sent by email, encrypted, until they are used or expire.
+model Verification {
+  id         String   @id @default(uuid(7))
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+/// Counts sign-in tries and codes sent per email address, to stop guessing.
+model LoginLimit {
+  key      String   @id
+  count    Int
+  resetsAt DateTime
+
+  @@index([resetsAt])
+}
+
+/// Who changed what, and when (A17). Rows are only ever added.
+model ActivityLog {
+  id        String   @id @default(uuid(7))
+  /// Null when a command made the change, such as adding the first owner.
+  staffId   String?
+  staff     User?    @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  /// Such as "staff.registered" or "product.price".
+  action    String
+  /// The kind of record changed and its id, such as "staff" or "product".
+  entity    String
+  entityId  String
+  /// One plain sentence for the owner to read.
+  summary   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+enum CouponKind {
+  PERCENT
+  FIXED
+}
+
+/// A discount code (A12). The database also refuses a mixed-up discount, such as a
+/// percentage coupon without a percentage; see the coupons migration.
+model Coupon {
+  id                 String     @id @default(uuid(7))
+  /// Always in capitals.
+  code               String     @unique
+  kind               CouponKind
+  /// Only for PERCENT, 1 to 90.
+  percentOff         Int?
+  /// Only for FIXED.
+  amountOffPaise     Int?
+  /// The most a PERCENT coupon takes off. Null means no limit.
+  maxDiscountPaise   Int?
+  minOrderPaise      Int        @default(0)
+  /// Days in India. The coupon works through the whole of the last day.
+  startsOn           DateTime   @db.Date
+  endsOn             DateTime?  @db.Date
+  maxUses            Int?
+  maxUsesPerCustomer Int?
+  active             Boolean    @default(true)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
 }

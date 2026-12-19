@@ -51,6 +51,8 @@ export const productSchema = z.object({
   images: z.array(
     z.object({
       url: z.string(),
+      /** Smaller copies for fast loading, smallest first. Empty for sample photos. */
+      sizes: z.array(z.object({ url: z.string(), width: z.number().int().positive() })),
       alt: z.string(),
       option: z.string().nullable(),
       value: z.string().nullable(),
@@ -73,3 +75,8 @@ export const productQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(60).default(24),
 });
 export type ProductQuery = z.infer<typeof productQuerySchema>;
+
+/** Priced but none left. A product without a price is "coming soon", not out of stock. */
+export function isOutOfStock(item: { pricePaise: number | null; available: boolean }): boolean {
+  return item.pricePaise !== null && !item.available;
+}

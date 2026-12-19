@@ -1,0 +1,13 @@
+docs {
+  Set the environment to TrendlyLocal, then fill in its secret values (Bruno keeps them on
+  your computer, never in these files):
+
+  - adminEmail, adminPassword: the admin to register and sign in
+  - staffEmail, staffPassword: the staff member to register and sign in
+
+  Passwords need at least 6 characters. A sign-in saves its token, which
+  "Who am I" and "Staff list" then use.
+
+  Registering needs no key while the API runs on this computer as local. Anywhere else,
+  add the header X-Register-Key with that environment's REGISTER_KEY.
+}

@@ -15,9 +15,11 @@
     "@trendly/shared": "workspace:*",
     "@trendly/theme": "workspace:*",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "react-router": "^8.5.4"
   },
   "devDependencies": {
+    "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "~19.3.0",
     "@vitejs/plugin-react": "^6.0.0",

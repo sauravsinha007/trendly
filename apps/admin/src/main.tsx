@@ -17,6 +17,13 @@ favicon.rel = 'icon';
 favicon.href = iconUrl;
 document.head.append(favicon);
 
+if (brand.fonts.webStylesheet) {
+  const fonts = document.createElement('link');
+  fonts.rel = 'stylesheet';
+  fonts.href = brand.fonts.webStylesheet;
+  document.head.append(fonts);
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

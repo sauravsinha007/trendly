@@ -1,0 +1,29 @@
+meta {
+  name: Register staff
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{trendly_baseUrl_local}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Staff name",
+    "email": "{{staffEmail}}",
+    "password": "{{staffPassword}}",
+    "userType": "STAFF",
+    "staffRole": "CATALOGUE"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  staffRole is CATALOGUE (products, prices, stock) or ORDERS (orders, customers).
+}

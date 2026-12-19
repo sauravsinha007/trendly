@@ -11,7 +11,7 @@ export function configureApp(app: INestApplication, corsOrigins: string[]): void
 }
 
 export async function createApp(env: Env): Promise<NestExpressApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(env.DATABASE_URL));
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(env));
   app.disable('x-powered-by');
   configureApp(app, env.CORS_ORIGINS);
   return app;

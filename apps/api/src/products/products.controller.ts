@@ -1,5 +1,6 @@
-import { BadRequestException, Controller, Get, Inject, NotFoundException, Param, Query } from '@nestjs/common';
+import { Controller, Get, Inject, NotFoundException, Param, Query } from '@nestjs/common';
 import { productQuerySchema, type Category, type Product, type ProductList } from '@trendly/shared';
+import { validate } from '../validate.js';
 import { ProductsService } from './products.service.js';
 
 @Controller()
@@ -8,13 +9,7 @@ export class ProductsController {
 
   @Get('products')
   list(@Query() query: Record<string, unknown>): Promise<ProductList> {
-    const parsed = productQuerySchema.safeParse(query);
-    if (!parsed.success) {
-      throw new BadRequestException(
-        parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
-      );
-    }
-    return this.products.list(parsed.data);
+    return this.products.list(validate(productQuerySchema, query));
   }
 
   @Get('products/:slug')

@@ -30,5 +30,5 @@ export function loadAppEnv(): AppEnv {
 export function missingSetting(name: string, appEnv: AppEnv): string {
   return appEnv === 'prod'
     ? `${name} is missing. Production settings live in Render, not in a file.`
-    : `${name} is missing. Copy .env.${appEnv}.example to .env.${appEnv} and fill it in.`;
+    : `${name} is missing. Add it to .env.${appEnv}; the README lists every setting.`;
 }

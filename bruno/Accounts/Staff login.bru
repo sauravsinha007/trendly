@@ -1,0 +1,26 @@
+meta {
+  name: Staff login
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{trendly_baseUrl_local}}/auth/sign-in
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{staffEmail}}",
+    "password": "{{staffPassword}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  if (res.getStatus() === 200) bru.setVar("token", res.getBody().token);
+}

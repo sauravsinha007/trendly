@@ -1,0 +1,28 @@
+meta {
+  name: Register admin
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{trendly_baseUrl_local}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Admin name",
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}",
+    "userType": "ADMIN"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  An admin can do everything. Answers 409 if the email is already registered.
+}

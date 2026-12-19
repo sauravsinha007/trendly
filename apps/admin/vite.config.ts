@@ -1,6 +1,6 @@
 import { brand } from '@trendly/brand';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 
 /** Fills %BRAND_…% placeholders in index.html from the brand config. */
 function brandHtml(): Plugin {
@@ -24,4 +24,18 @@ function brandHtml(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [react(), brandHtml()], server: { port: 5173, strictPort: true } });
+/**
+ * Sends /auth on this site to the API's login routes while developing. The deployed
+ * site needs the same rewrite on its host. See src/auth.ts for why.
+ */
+function authProxy(): Record<string, ProxyOptions> {
+  const api = new URL(process.env.VITE_API_URL ?? 'http://localhost:4000/v1');
+  return {
+    '/auth': { target: api.origin, changeOrigin: true, rewrite: (path) => api.pathname.replace(/\/+$/, '') + path },
+  };
+}
+
+export default defineConfig(({ command }) => ({
+  plugins: [react(), brandHtml()],
+  server: { port: 5173, strictPort: true, ...(command === 'serve' && { proxy: authProxy() }) },
+}));

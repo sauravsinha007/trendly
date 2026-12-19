@@ -100,12 +100,12 @@ The owner and staff run the whole shop from one website, with each person seeing
 
 | ID | Area | Requirement | Priority |
 | --- | --- | --- | --- |
-| A1 | Sign-in | Staff accounts by owner invitation only, with a second check through Cloudflare Access until Neon offers two-step sign-in; the owner can switch an account off | Must |
+| A1 | Sign-in | Admins and staff are registered through a protected API call, not from a screen, with a second check through Cloudflare Access until two-step sign-in is added to our login; an admin can switch an account off | Must |
 | A2 | Dashboard | Sales, orders, average order value, top products, low stock and pending returns, by date range | Must |
-| A3 | Products | Add, edit, hide and archive products; set options (such as Size and Colour) and their values, and for each variant its price, MRP and SKU; set size, material and care | Must |
-| A4 | Photos | Upload several photos, reorder them, mark the worn photo and add a description | Must |
+| A3 | Products | Add, edit, hide and archive products; set options (such as Size and Colour) and their values, and for each variant its SKU, selling price, MRP, wholesale price, Amazon price, Flipkart price, delivery charge and weight; set size, material and care. Customers see only the selling price and MRP; no selling price may be above the MRP | Must |
+| A4 | Photos | Upload several photos to Cloudflare R2, reorder them, mark the worn photo and add a description | Must |
 | A5 | Bulk import | Add or update products from a CSV file, with errors shown row by row | Should |
-| A6 | Stock | Change stock with a reason; set a low-stock level and an Amazon buffer per variant | Must |
+| A6 | Stock | Change stock with a reason; set a low-stock level and an Amazon buffer per variant; see and filter what is low or out of stock | Must |
 | A7 | Categories | Create, rename, reorder and hide categories and collections | Must |
 | A8 | Orders | Search and filter; see items, payment, address and history; move an order to its next status | Must |
 | A9 | Shipping | Create a shipment, print the label and save the tracking number (D7) | Must |
@@ -118,9 +118,11 @@ The owner and staff run the whole shop from one website, with each person seeing
 | A16 | Settings | Delivery charges, return window, cash on delivery limit, support contacts and policy text; these override the brand config's launch defaults | Must |
 | A17 | Staff and log | Give roles; see who changed prices, stock, coupons and refunds, and when | Must |
 
+**Built so far (December 2026):** A1 with email and password on our own login, the staff list and activity log of A17, the prices and weight part of A3, A4, and A6. The second check through Cloudflare Access is set up with hosting.
+
 ### Role access
 
-| Area | Owner | Catalogue staff | Order staff |
+| Area | Owner (user type admin) | Catalogue staff | Order staff |
 | --- | --- | --- | --- |
 | Dashboard | Full | Stock only | Orders only |
 | Products, photos, stock, categories | Edit | Edit | View |
@@ -155,7 +157,7 @@ A cash on delivery order, if approved (D1), skips payment and starts as Confirme
 | R7 | A refund never exceeds the amount paid and goes back through Razorpay. |
 | R8 | Coupon limits are checked again when payment starts, not only when the code is entered. |
 | R9 | A scheduled check compares Razorpay payments with orders each day and flags differences. |
-| R10 | The website sells only the count in hand, minus pieces held in checkout and the buffer kept for Amazon orders, counted per variant. |
+| R10 | The website sells only the count in hand, minus pieces held in checkout and the buffer kept for Amazon orders, counted per variant. At zero a priced variant shows “Out of stock”; a product does so when all its variants are. |
 
 Razorpay is the gateway because the shop sells physical goods. Dodo Payments was considered, but its [merchant policy](https://docs.dodopayments.com/miscellaneous/merchant-acceptance) excludes them. Payment code sits in one API module so the gateway can be changed later.
 
@@ -216,11 +218,12 @@ Prices stay in rupees, stored as whole paise, whatever the brand; currency is no
 | Website and admin | Vercel Pro | The free plan [does not allow commercial use](https://vercel.com/docs/limits/fair-use-guidelines) |
 | API | Render, paid instance, Singapore | Free services [stop after 15 idle minutes](https://render.com/docs/free) and lose uploaded files |
 | Database | Neon, Singapore | Close to the API; separate branches for dev and live data |
-| Login | Neon managed login (Better Auth) | User accounts sit in the same Neon database; no separate login service |
+| Login | Better Auth library inside our API | Open source, and every account sits in our own tables, so the shop can move to any Postgres database |
+| Email | Resend | Sends login codes, order confirmations and delivery updates |
 | Product photos | Cloudflare R2 | Keeps files safe across deployments and serves them from Trendly’s own domain |
 | Domain and protection | Cloudflare | Filters attacks and bad bots before they reach the website and API |
 
-**Login limits:** Neon sends [email codes](https://neon.com/docs/auth/guides/plugins/email-otp) itself. [Mobile codes](https://neon.com/docs/auth/guides/plugins/phone-number) work only for customers who already have an account and have linked their number, and need a separate SMS provider. [Two-step sign-in](https://neon.com/docs/auth/roadmap) is listed as coming soon, so staff access needs a second check from another service at launch.
+**Login:** one User table holds admins, staff and customers, told apart by user type. Passwords are stored only hashed, in a separate Account table. Email codes are sent through Resend, which needs a domain verified there. Mobile codes need a separate SMS provider. Sign-in tries and codes are limited per email address.
 
 ### Environments
 
@@ -247,10 +250,13 @@ Changes go to `develop` first and reach `main` through a pull request once they 
 | Category | Name, order, hidden or shown |
 | Product | Name, description, category, finish, stone, material, care, photos |
 | Option, option value | A choice such as Size or Colour, and its values such as 2.4 and 2.6, or Red and Blue |
-| Variant | One combination of option values (Size 2.4 + Colour Red) with its own SKU, price, MRP and stock. A product without options has one variant |
-| Photo | Belongs to a product, or to one option value such as the Red one |
+| Variant | One combination of option values (Size 2.4 + Colour Red) with its own SKU, selling price, MRP, wholesale, Amazon and Flipkart prices, delivery charge, weight and stock. A product without options has one variant |
+| Photo | Belongs to a product, or to one option value such as the Red one. Uploads are kept in R2 in up to three sizes |
 | Stock and stock change | Per variant: count in hand, Amazon buffer, held quantity; each change with reason and person |
-| Customer, address | Contact details, sign-in, saved addresses |
+| Tax class, tax rate | A group of products taxed alike, its HSN code, and its GST rate from a date onwards. Tables only until tax is built (D8) |
+| User | One table for admins, staff and customers: contact details, user type (admin, staff or customer), staff role, on or off. Guests get no row; their details stay on the order |
+| Account, session, code | How each person signs in (hashed password), where they are signed in, and codes sent by email |
+| Address | Saved addresses of a customer |
 | Bag, wishlist | Items chosen but not bought |
 | Order, order item | Status, totals, address; each item points at a variant and keeps its name, options and price at purchase |
 | Payment, refund | Razorpay references, amount, state, webhook history |

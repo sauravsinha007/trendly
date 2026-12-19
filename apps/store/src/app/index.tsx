@@ -69,7 +69,19 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!built) void load();
+    if (!built) {
+      void load();
+      return;
+    }
+    // The page was built earlier, so fetch today's prices and stock. If that fails, keep what it has.
+    let live = true;
+    api
+      .listProducts({ pageSize: 60 })
+      .then(({ items }) => live && setState({ kind: 'ready', products: items }))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
   }, [built, load]);
 
   // Jump to the collection from the hero button, and when a category is picked from a menu.

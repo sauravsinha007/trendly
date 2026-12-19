@@ -1,12 +1,14 @@
 import { brand } from '@trendly/brand';
-import { formatPaise, type Product, type ProductVariant } from '@trendly/shared';
+import { ApiError } from '@trendly/api-client';
+import { formatPaise, isOutOfStock, type Product, type ProductVariant } from '@trendly/shared';
 import { colors, fonts, fontSize, space, touchTarget } from '@trendly/theme';
 import { Link, Stack, useLoaderData } from 'expo-router';
 import Head from 'expo-router/head';
-import { createElement, useMemo, useState } from 'react';
+import { createElement, useEffect, useMemo, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/api';
 import { Footer } from '@/components/Footer';
+import { Photo, srcSetOf } from '@/components/Photo';
 import { finishNames } from '@/finish';
 
 type Params = Record<string, string | string[]>;
@@ -92,10 +94,13 @@ function structuredData(product: Product) {
  * download before any JavaScript runs (the photo is the largest thing on the page).
  * React Native's Image only appears after JavaScript loads.
  */
-function ProductPhoto({ url, alt }: { url: string; alt: string }) {
+function ProductPhoto({ image }: { image: Product['images'][number] }) {
+  const { url, alt } = image;
   if (Platform.OS === 'web') {
     return createElement('img', {
       src: url,
+      srcSet: srcSetOf(image),
+      sizes: '(min-width: 640px) 560px, 100vw',
       alt,
       width: 1500,
       height: 1500,
@@ -113,11 +118,33 @@ function findVariant(product: Product, chosen: Record<string, string>): ProductV
   );
 }
 
+/** The product as built into the page, then replaced with today's price and stock once the API answers. */
+function useFreshProduct(built: Product | null): Product | null {
+  const [fresh, setFresh] = useState<{ slug: string; product: Product | null } | null>(null);
+  const slug = built?.slug;
+  useEffect(() => {
+    if (!slug) return;
+    let live = true;
+    api
+      .getProduct(slug)
+      .then((product) => live && setFresh({ slug, product }))
+      .catch((error: unknown) => {
+        // Taken off sale since the build. Any other failure keeps the built page.
+        if (live && error instanceof ApiError && error.status === 404) setFresh({ slug, product: null });
+      });
+    return () => {
+      live = false;
+    };
+  }, [slug]);
+  return fresh && fresh.slug === slug ? fresh.product : built;
+}
+
 export default function ProductPage() {
-  const product = useLoaderData<typeof loader>();
+  const product = useFreshProduct(useLoaderData<typeof loader>());
   // Start on the first variant that can be bought, else the first one.
   const start = product && (product.variants.find((v) => v.available) ?? product.variants[0]);
   const [chosen, setChosen] = useState<Record<string, string>>(start?.options ?? {});
+  const [picked, setPicked] = useState<string | null>(null);
   const variant = useMemo(() => (product ? findVariant(product, chosen) : undefined), [product, chosen]);
 
   if (!product) {
@@ -134,7 +161,11 @@ export default function ProductPage() {
     );
   }
 
-  const image = product.images[0];
+  // The photo they tapped, else one showing their choice (the Red one), else the first.
+  const image =
+    product.images.find((photo) => photo.url === picked) ??
+    product.images.find((photo) => photo.option !== null && chosen[photo.option] === photo.value) ??
+    product.images[0];
   const price = variant?.pricePaise ?? null;
   const mrp = variant?.mrpPaise ?? null;
   const saving = price !== null && mrp !== null && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
@@ -142,9 +173,9 @@ export default function ProductPage() {
     ? 'This combination is not made'
     : variant.available
       ? 'In stock'
-      : price === null
-        ? 'Not on sale yet'
-        : 'Sold out';
+      : isOutOfStock(variant)
+        ? 'Out of stock'
+        : 'Not on sale yet';
 
   return (
     <ScrollView>
@@ -159,11 +190,25 @@ export default function ProductPage() {
           dangerouslySetInnerHTML: { __html: JSON.stringify(structuredData(product)).replace(/</g, '\\u003c') },
         })}
       <View style={styles.page}>
-        <View style={styles.photo}>
-          {image ? (
-            <ProductPhoto url={image.url} alt={image.alt} />
-          ) : (
-            <Text style={styles.muted}>Photo coming soon</Text>
+        <View style={styles.gallery}>
+          <View style={styles.photo}>
+            {image ? <ProductPhoto image={image} /> : <Text style={styles.muted}>Photo coming soon</Text>}
+          </View>
+          {product.images.length > 1 && (
+            <View role="group" aria-label="Photos" style={styles.thumbs}>
+              {product.images.map((photo, index) => (
+                <Pressable
+                  key={photo.url}
+                  role="button"
+                  aria-label={`Photo ${index + 1}: ${photo.alt}`}
+                  aria-pressed={photo === image}
+                  onPress={() => setPicked(photo.url)}
+                  style={[styles.thumb, photo === image && styles.thumbOn]}
+                >
+                  <Photo url={photo.sizes[0]?.url ?? photo.url} alt="" />
+                </Pressable>
+              ))}
+            </View>
           )}
         </View>
 
@@ -206,16 +251,27 @@ export default function ProductPage() {
                 {option.values.map((value) => {
                   const selected = chosen[option.name] === value;
                   const exists = product.variants.some((v) => v.options[option.name] === value);
+                  // With the other choices as they are, such as Colour Red, is this size sold out?
+                  const match = findVariant(product, { ...chosen, [option.name]: value });
+                  const soldOut = match !== undefined && isOutOfStock(match);
                   return (
                     <Pressable
                       key={value}
                       role="radio"
                       aria-checked={selected}
+                      aria-label={soldOut ? `${value}, out of stock` : value}
                       disabled={!exists}
-                      onPress={() => setChosen({ ...chosen, [option.name]: value })}
+                      onPress={() => {
+                        setPicked(null);
+                        setChosen({ ...chosen, [option.name]: value });
+                      }}
                       style={[styles.choice, selected && styles.choiceSelected, !exists && styles.choiceMissing]}
                     >
-                      <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>{value}</Text>
+                      <Text style={[
+                          styles.choiceText,
+                          soldOut && styles.choiceTextSoldOut,
+                          selected && styles.choiceTextSelected,
+                        ]}>{value}</Text>
                     </Pressable>
                   );
                 })}
@@ -249,10 +305,12 @@ const heading = fonts.heading ? { fontFamily: fonts.heading } : {};
 
 const styles = StyleSheet.create({
   page: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg, padding: space.md, paddingVertical: space.lg },
+  gallery: { flexGrow: 1, flexBasis: 320, maxWidth: 560, gap: space.sm },
+  thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  thumb: { width: 72, height: 72, backgroundColor: colors.surface, overflow: 'hidden', borderWidth: 2, borderColor: colors.background },
+  thumbOn: { borderColor: colors.primary },
   photo: {
-    flexGrow: 1,
-    flexBasis: 320,
-    maxWidth: 560,
+    width: '100%',
     aspectRatio: 1,
     backgroundColor: colors.surface,
     alignItems: 'center',
@@ -290,6 +348,7 @@ const styles = StyleSheet.create({
   choiceSelected: { borderColor: colors.primary, backgroundColor: colors.primary },
   choiceMissing: { opacity: 0.4 },
   choiceText: { color: colors.text, fontSize: fontSize.md },
+  choiceTextSoldOut: { color: colors.textMuted, textDecorationLine: 'line-through' },
   choiceTextSelected: { color: colors.onPrimary },
   stock: { fontSize: fontSize.md, fontWeight: '600' },
   inStock: { color: colors.feature },

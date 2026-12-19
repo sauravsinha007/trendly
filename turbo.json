@@ -5,14 +5,14 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["VITE_API_URL", "EXPO_PUBLIC_API_URL"],
+      "env": ["VITE_API_URL", "VITE_STORE_URL", "EXPO_PUBLIC_API_URL"],
       "outputs": ["dist/**", "src/generated/**"]
     },
     "typecheck": { "dependsOn": ["^build"] },
     "test": { "dependsOn": ["^build"] },
     "dev": {
       "dependsOn": ["^build"],
-      "passThroughEnv": ["APP_ENV", "DATABASE_URL", "DIRECT_DATABASE_URL", "PORT", "CORS_ORIGINS"],
+      "passThroughEnv": ["APP_ENV", "DATABASE_URL", "DIRECT_DATABASE_URL", "AUTH_SECRET", "REGISTER_KEY", "RESEND_API_KEY", "EMAIL_FROM", "R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "PHOTO_BASE_URL", "PORT", "CORS_ORIGINS"],
       "cache": false,
       "persistent": true
     }
