@@ -17,10 +17,23 @@ export interface Section {
 /** The side menu, in order. To build a page, remove its `soon` and add its route in App.tsx. */
 export const sections: Section[] = [
   {
+    path: '/orders',
+    name: 'Orders',
+    area: 'orders',
+    icon: 'M6 8h12l1 13H5L6 8z M9 10V7a3 3 0 0 1 6 0v3',
+    soon: 'See new orders, pack and ship them, and handle returns.',
+  },
+  {
     path: '/products',
     name: 'Products',
     area: 'catalogue',
     icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z M4 7.5l8 4.5 8-4.5 M12 12v9',
+  },
+  {
+    path: '/categories',
+    name: 'Categories',
+    area: 'catalogue',
+    icon: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
   },
   {
     path: '/users',

@@ -1,16 +1,21 @@
 import {
   activityListSchema,
+  adminCategorySchema,
   adminProductSchema,
   adminVariantSchema,
-  categorySchema,
+  categoryTileSchema,
   couponSchema,
   loginSchema,
   productListSchema,
   productSchema,
   staffSchema,
+  type CategoryOrder,
+  type CategoryUpdate,
   type CouponInput,
   type PageQuery,
   type PhotosUpdate,
+  type ProductCreate,
+  type ProductDetails,
   type ProductQuery,
   type SetPasswordInput,
   type SignInInput,
@@ -110,7 +115,7 @@ export function createApiClient({ baseUrl, fetch: customFetch, getToken }: ApiCl
       return get(`/products${search ? `?${search}` : ''}`, productListSchema);
     },
     getProduct: (slug: string) => get(`/products/${encodeURIComponent(slug)}`, productSchema),
-    listCategories: () => get('/categories', z.array(categorySchema)),
+    listCategories: () => get('/categories', z.array(categoryTileSchema)),
 
     /** Admin panel calls. The API checks the person's role on every one. */
     admin: {
@@ -120,6 +125,22 @@ export function createApiClient({ baseUrl, fetch: customFetch, getToken }: ApiCl
         staffRequest(`/staff/${encodeURIComponent(id)}`, staffSchema, 'PATCH', change),
       listProducts: () => staffRequest('/products', z.array(adminProductSchema)),
       getProduct: (id: string) => staffRequest(`/products/${encodeURIComponent(id)}`, adminProductSchema),
+      listCategories: () => staffRequest('/categories', z.array(adminCategorySchema)),
+      createCategory: (name: string) => staffRequest('/categories', adminCategorySchema, 'POST', { name }),
+      updateCategory: (id: string, category: CategoryUpdate) =>
+        staffRequest(`/categories/${encodeURIComponent(id)}`, adminCategorySchema, 'PUT', category),
+      orderCategories: (ids: CategoryOrder) => staffRequest('/categories', z.array(adminCategorySchema), 'PUT', ids),
+      setCategoryImage: (id: string, photo: Blob) => {
+        const form = new FormData();
+        form.append('photo', photo);
+        return staffRequest(`/categories/${encodeURIComponent(id)}/image`, adminCategorySchema, 'PUT', form);
+      },
+      createProduct: (product: ProductCreate) => staffRequest('/products', adminProductSchema, 'POST', product),
+      updateProduct: (id: string, details: ProductDetails) =>
+        staffRequest(`/products/${encodeURIComponent(id)}`, adminProductSchema, 'PUT', details),
+      /** For good, photos included. */
+      deleteProduct: (id: string) =>
+        staffRequest(`/products/${encodeURIComponent(id)}`, z.object({ id: z.string() }), 'DELETE'),
       setPricing: (variantId: string, pricing: VariantPricing) =>
         staffRequest(`/variants/${encodeURIComponent(variantId)}/pricing`, adminVariantSchema, 'PUT', pricing),
       setStock: (variantId: string, stock: StockUpdate) =>

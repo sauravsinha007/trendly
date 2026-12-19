@@ -1,5 +1,7 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
+import { CategoriesController } from './categories/categories.controller.js';
+import { CategoriesService } from './categories/categories.service.js';
 import { CouponsController } from './coupons/coupons.controller.js';
 import { CouponsService } from './coupons/coupons.service.js';
 import { DatabaseModule } from './database.module.js';
@@ -22,7 +24,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DatabaseModule.register(env.DATABASE_URL), AuthModule.register(env)],
-      controllers: [HealthController, ProductsController, RegisterController, StaffController, AdminProductsController, PhotosController, CouponsController],
+      controllers: [HealthController, ProductsController, RegisterController, StaffController, AdminProductsController, PhotosController, CategoriesController, CouponsController],
       providers: [
         ProductsService,
         StaffService,
@@ -32,6 +34,7 @@ export class AppModule {
         },
         AdminProductsService,
         PhotosService,
+        CategoriesService,
         CouponsService,
         { provide: PhotoStore, useFactory: () => new PhotoStore(env) },
       ],

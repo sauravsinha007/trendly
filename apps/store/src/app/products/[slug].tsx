@@ -1,6 +1,6 @@
 import { brand } from '@trendly/brand';
 import { ApiError } from '@trendly/api-client';
-import { formatPaise, isOutOfStock, type Product, type ProductVariant } from '@trendly/shared';
+import { finishNames, formatPaise, isOutOfStock, type Product, type ProductVariant } from '@trendly/shared';
 import { colors, fonts, fontSize, space, touchTarget } from '@trendly/theme';
 import { Link, Stack, useLoaderData } from 'expo-router';
 import Head from 'expo-router/head';
@@ -9,7 +9,6 @@ import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from '
 import { api } from '@/api';
 import { Footer } from '@/components/Footer';
 import { Photo, srcSetOf } from '@/components/Photo';
-import { finishNames } from '@/finish';
 
 type Params = Record<string, string | string[]>;
 const slugOf = (params: Params) => String(params.slug);

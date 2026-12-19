@@ -23,3 +23,12 @@ export function photoAddress(row: PhotoRow, store: Pick<PhotoStore, 'address'>):
   const largest = sizes.at(-1);
   return largest ? { url: largest.url, sizes } : null;
 }
+
+export const categoryImageSelect = { imageUrl: true, imageKey: true, imageWidths: true } as const;
+interface CategoryImageRow {
+  imageUrl: string | null;
+  imageKey: string | null;
+  imageWidths: number[];
+}
+export const categoryImage = (row: CategoryImageRow, store: Pick<PhotoStore, 'address'>) =>
+  photoAddress({ url: row.imageUrl, storageKey: row.imageKey, widths: row.imageWidths }, store);

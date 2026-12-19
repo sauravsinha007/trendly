@@ -51,6 +51,11 @@ const db = createDatabase(url);
 try {
   for (const [position, [slug, name]] of categories.entries()) {
     await db.category.upsert({ where: { slug }, create: { slug, name, position }, update: {} });
+    // Sample image, also for a category added before categories had one.
+    await db.category.updateMany({
+      where: { slug, imageUrl: null, imageKey: null },
+      data: { imageUrl: `/sample/home/category-${slug}.jpg` },
+    });
   }
   for (const [index, [slug, name, finish, stone, category]] of products.entries()) {
     // "update: {}" means running this again never overwrites the owner's changes.

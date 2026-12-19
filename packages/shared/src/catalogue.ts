@@ -3,8 +3,23 @@ import { z } from 'zod';
 export const finishSchema = z.enum(['GOLD', 'ROSE_GOLD', 'SILVER']);
 export type Finish = z.infer<typeof finishSchema>;
 
+export const finishNames: Record<Finish, string> = {
+  GOLD: 'Gold tone',
+  ROSE_GOLD: 'Rose gold tone',
+  SILVER: 'Silver tone',
+};
+
 export const categorySchema = z.object({ slug: z.string(), name: z.string() });
 export type Category = z.infer<typeof categorySchema>;
+
+/** Smaller copies of a photo for fast loading, smallest first. Empty for sample photos. */
+const photoSizesSchema = z.array(z.object({ url: z.string(), width: z.number().int().positive() }));
+
+/** A category in the store's menus and home page tiles. Null image: the tile shows only the name. */
+export const categoryTileSchema = categorySchema.extend({
+  image: z.object({ url: z.string(), sizes: photoSizesSchema }).nullable(),
+});
+export type CategoryTile = z.infer<typeof categoryTileSchema>;
 
 /** A choice such as Size (2.4, 2.6) or Colour (Red, Blue), with its values in display order. */
 export const productOptionSchema = z.object({
@@ -51,8 +66,7 @@ export const productSchema = z.object({
   images: z.array(
     z.object({
       url: z.string(),
-      /** Smaller copies for fast loading, smallest first. Empty for sample photos. */
-      sizes: z.array(z.object({ url: z.string(), width: z.number().int().positive() })),
+      sizes: photoSizesSchema,
       alt: z.string(),
       option: z.string().nullable(),
       value: z.string().nullable(),

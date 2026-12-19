@@ -1,20 +1,21 @@
 import { brand } from '@trendly/brand';
-import type { Category } from '@trendly/shared';
+import type { CategoryTile } from '@trendly/shared';
 import { colors, fontSize, space, touchTarget } from '@trendly/theme';
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { categoryHref } from '@/catalogue';
-import { homeContent } from '@/home-content';
 import { bodyFont, headingFont } from '@/type';
 import { Icon, web } from '@/web';
-import { Photo } from '../Photo';
+import { Photo, srcSetOf } from '../Photo';
 
-function Tile({ category, size }: { category: Category; size: 'tall' | 'wide' | 'small' }) {
-  const photo = homeContent.categoryPhotos[category.slug];
+function Tile({ category, size }: { category: CategoryTile; size: 'tall' | 'wide' | 'small' }) {
+  const { image } = category;
   return (
     <Link href={categoryHref(category)} asChild>
       <Pressable aria-label={category.name} style={StyleSheet.flatten([styles.tile, size === 'small' && styles.small])}>
-        <View style={[styles.photo, photoSize[size]]}>{photo && <Photo url={photo.url} alt="" />}</View>
+        <View style={[styles.photo, photoSize[size]]}>
+          {image && <Photo url={image.url} alt="" srcSet={srcSetOf(image)} sizes={shownWidth[size]} />}
+        </View>
         <View style={styles.label}>
           <Text style={styles.name}>{category.name}</Text>
           <Icon name="arrow" color={colors.text} size={18} />
@@ -25,7 +26,7 @@ function Tile({ category, size }: { category: Category; size: 'tall' | 'wide' | 
 }
 
 /** First category large on the left; the second wide on the right; the rest side by side under it. */
-export function CategoryTiles({ categories }: { categories: Category[] }) {
+export function CategoryTiles({ categories }: { categories: CategoryTile[] }) {
   if (categories.length === 0) return null;
   const [first, second, ...rest] = categories;
   return (
@@ -54,6 +55,13 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
   );
 }
 
+/** How wide each tile is, so the browser picks the right copy of its image. */
+const shownWidth = {
+  tall: '(min-width: 900px) 540px, 100vw',
+  wide: '(min-width: 900px) 730px, 100vw',
+  small: '(min-width: 900px) 360px, 50vw',
+};
+
 const styles = StyleSheet.create({
   section: { paddingHorizontal: space.md, paddingVertical: space.xl, gap: space.lg, maxWidth: 1312, width: '100%', alignSelf: 'center' },
   title: { ...headingFont, color: colors.text, fontSize: fontSize.xl },
@@ -76,6 +84,6 @@ const styles = StyleSheet.create({
 
 const photoSize = StyleSheet.create({
   tall: { aspectRatio: 1, flexGrow: 1 },
-  wide: { aspectRatio: 2.9 },
+  wide: { aspectRatio: 2.9, flexGrow: 1 },
   small: { aspectRatio: 1.68 },
 });

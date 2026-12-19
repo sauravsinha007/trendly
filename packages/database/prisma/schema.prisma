@@ -23,14 +23,19 @@ enum ProductStatus {
 }
 
 model Category {
-  id        String    @id @default(uuid(7))
-  slug      String    @unique
-  name      String
-  position  Int       @default(0)
-  hidden    Boolean   @default(false)
-  products  Product[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id          String    @id @default(uuid(7))
+  slug        String    @unique
+  name        String
+  position    Int       @default(0)
+  hidden      Boolean   @default(false)
+  /// The photo on its home page tile, kept like ProductImage: either a sample's address, or
+  /// the R2 folder and widths of an upload. None set: the tile shows only the name.
+  imageUrl    String?
+  imageKey    String?   @unique
+  imageWidths Int[]
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 /// Category -> Product -> options and variants.

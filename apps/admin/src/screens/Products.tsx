@@ -1,9 +1,12 @@
 import { formatPaise, type AdminProduct, type AdminVariant, type StockState } from '@trendly/shared';
-import { Link, useSearchParams } from 'react-router';
+import { useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { api, photoUrl } from '../api';
-import { Loaded, useLoad } from '../ui';
+import { useStaff } from '../session';
+import { Loaded, NoticeLine, useLoad, type Notice } from '../ui';
+import { DeleteProduct } from './DeleteProduct';
+import { statusNames } from './ProductForm';
 
-const statusNames = { DRAFT: 'Draft', ACTIVE: 'On sale', ARCHIVED: 'Archived' } as const;
 export const stockNames: Record<StockState, string> = { in: 'In stock', low: 'Low stock', out: 'Out of stock' };
 
 type Filter = 'all' | 'out' | 'low' | 'no-price';
@@ -17,24 +20,54 @@ const filters: Record<Filter, { name: string; keep: (variant: AdminVariant) => b
 export const money = (paise: number | null) => (paise === null ? <span className="empty">Not set</span> : formatPaise(paise));
 
 export function ProductsScreen() {
-  const { state, reload } = useLoad(api.listProducts);
+  const { state, reload, setData } = useLoad(api.listProducts);
+  // Set by the product's page after deleting it.
+  const [notice, setNotice] = useState((useLocation().state as { notice?: Notice } | null)?.notice ?? null);
+  const mayEdit = useStaff().can('edit', 'catalogue');
   return (
     <>
-      <h1>Products</h1>
+      <div className="page-top">
+        <h1>Products</h1>
+        {mayEdit && (
+          <Link to="/products/new" className="button">
+            Add product
+          </Link>
+        )}
+      </div>
+      <NoticeLine notice={notice} />
       <Loaded state={state} reload={reload}>
-        {(products) => <ProductTable products={products} />}
+        {(products) => (
+          <ProductTable
+            products={products}
+            onDelete={
+              mayEdit
+                ? ({ id, name }) => {
+                    setData(products.filter((product) => product.id !== id));
+                    setNotice({ kind: 'done', text: `${name} is deleted.` });
+                  }
+                : undefined
+            }
+          />
+        )}
       </Loaded>
     </>
   );
 }
 
-function ProductTable({ products }: { products: AdminProduct[] }) {
+function ProductTable({
+  products,
+  onDelete,
+}: {
+  products: AdminProduct[];
+  /** Missing for people who may only look. */
+  onDelete?: (product: AdminProduct) => void;
+}) {
   // Kept in the address, so going back from a product returns to the same list.
   const [params, setParams] = useSearchParams();
   const search = params.get('search') ?? '';
   const asked = params.get('show') ?? '';
   const filter: Filter = Object.hasOwn(filters, asked) ? (asked as Filter) : 'all';
-  const setParam = (name: 'search' | 'show', value: string) =>
+  const setParam = (name: 'search' | 'show' | 'category', value: string) =>
     setParams(
       (old) => {
         if (value) old.set(name, value);
@@ -45,9 +78,17 @@ function ProductTable({ products }: { products: AdminProduct[] }) {
     );
 
   // One row for each thing that is sold, because each has its own prices and stock.
-  const rows = products.flatMap((product) =>
+  const all = products.flatMap((product) =>
     product.variants.filter((variant) => !variant.hidden).map((variant) => ({ product, variant })),
   );
+  const categories = [...new Map(products.map((product) => [product.categoryId, product.category]))].sort(([, a], [, b]) =>
+    a.localeCompare(b),
+  );
+  // An address kept from before a category lost its last product shows everything.
+  const category = categories.find(([id]) => id === params.get('category'));
+  const inCategory = (id: string) => all.filter(({ product }) => product.categoryId === id);
+  // The totals count only the chosen category.
+  const rows = category ? inCategory(category[0]) : all;
   const words = search.trim().toLowerCase();
   const shown = rows.filter(
     ({ product, variant }) =>
@@ -71,13 +112,21 @@ function ProductTable({ products }: { products: AdminProduct[] }) {
           value={search}
           onChange={(event) => setParam('search', event.target.value)}
         />
+        <select aria-label="Category" value={category?.[0] ?? ''} onChange={(event) => setParam('category', event.target.value)}>
+          <option value="">All categories ({all.length})</option>
+          {categories.map(([id, name]) => (
+            <option key={id} value={id}>
+              {name} ({inCategory(id).length})
+            </option>
+          ))}
+        </select>
         <p role="status" className="hint">
-          Showing {shown.length} of {rows.length}
+          Showing {shown.length} of {all.length}
         </p>
       </div>
       {shown.length === 0 ? (
         <div className="card">
-          <p>No products match{words && ` “${search.trim()}”`}.</p>
+          <p>No products match{words && ` “${search.trim()}”`}{category && ` in ${category[1]}`}.</p>
           <button type="button" onClick={() => setParams({}, { replace: true })}>
             Show all items
           </button>
@@ -97,6 +146,11 @@ function ProductTable({ products }: { products: AdminProduct[] }) {
                 <th role="columnheader" scope="col" className="number">Flipkart</th>
                 <th role="columnheader" scope="col" className="number">Delivery</th>
                 <th role="columnheader" scope="col" className="number">Weight</th>
+                {onDelete && (
+                  <th role="columnheader" scope="col" className="action">
+                    <span className="visually-hidden">Delete</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody role="rowgroup">
@@ -131,6 +185,14 @@ function ProductTable({ products }: { products: AdminProduct[] }) {
                   <td role="cell" data-label="Weight" className="number">
                     {variant.weightGrams === null ? <span className="empty">Not set</span> : `${variant.weightGrams} g`}
                   </td>
+                  {onDelete && (
+                    <td role="cell" className="wide action">
+                      {/* Once for each product, on its first row: it deletes every size and colour. */}
+                      {variant === product.variants.find(({ hidden }) => !hidden) && (
+                        <DeleteProduct product={product} label="Delete" onDeleted={onDelete} />
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

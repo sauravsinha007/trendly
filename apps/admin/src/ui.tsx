@@ -1,5 +1,14 @@
 import { ApiError } from '@trendly/api-client';
-import { useCallback, useEffect, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useState,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 
 type Load<T> = { kind: 'loading' } | { kind: 'failed'; message: string } | { kind: 'ready'; data: T };
 
@@ -92,6 +101,53 @@ export function Field({ label, hint, error, unit, ...input }: FieldProps) {
         </p>
       )}
     </div>
+  );
+}
+
+interface Labelled {
+  label: string;
+  hint?: string;
+  error?: string;
+}
+
+function Labelled({ id, label, hint, error, children }: Labelled & { id: string; children: ReactNode }) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {(error ?? hint) && (
+        <p id={`${id}-note`} className={error ? 'field-error' : 'hint'}>
+          {error ?? hint}
+        </p>
+      )}
+    </div>
+  );
+}
+const noteProps = (id: string, { hint, error }: Labelled) => ({
+  id,
+  'aria-invalid': error ? true : undefined,
+  'aria-describedby': hint || error ? `${id}-note` : undefined,
+});
+
+/** A labelled list to pick from. Its options are the children. */
+export function Select({ label, hint, error, ...select }: Labelled & SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = useId();
+  const words = { label, hint, error };
+  return (
+    <Labelled id={id} {...words}>
+      <select {...noteProps(id, words)} {...select} />
+    </Labelled>
+  );
+}
+
+/** A labelled box for longer text. */
+export function TextArea({ label, hint, error, ...area }: Labelled & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId();
+  const words = { label, hint, error };
+  return (
+    <Labelled id={id} {...words}>
+      <textarea {...noteProps(id, words)} {...area} />
+    </Labelled>
   );
 }
 

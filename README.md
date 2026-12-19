@@ -5,7 +5,7 @@ Online jewellery store: customer website (later iOS and Android), admin panel an
 | Folder | What it is |
 | --- | --- |
 | `apps/store` | Customer website: React Native with Expo Router |
-| `apps/admin` | Admin panel: React with Vite (read-only product list for now) |
+| `apps/admin` | Admin panel: React with Vite (products, photos, stock, categories, coupons and staff) |
 | `apps/api` | API: NestJS |
 | `packages/database` | Prisma schema, migrations and first products |
 | `packages/shared` | Types, validation and price formatting |

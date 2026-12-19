@@ -16,14 +16,6 @@ export const homeContent = {
     },
   },
 
-  /** Photo for each category tile, by category slug. A category without one shows its name only. */
-  categoryPhotos: {
-    necklaces: { url: '/sample/home/category-necklaces.jpg', alt: 'A gold heart necklace being worn' },
-    'bangles-and-bracelets': { url: '/sample/home/category-bangles-and-bracelets.jpg', alt: 'A gold bangle with white daisies' },
-    earrings: { url: '/sample/home/category-earrings.jpg', alt: 'Gold linked oval earrings' },
-    sets: { url: '/sample/home/category-sets.jpg', alt: 'A necklace and earrings set with green stones' },
-  } as Record<string, { url: string; alt: string } | undefined>,
-
   /** One story with the products that go with it. Null hides the section. */
   feature: {
     title: 'The one for wedding season',

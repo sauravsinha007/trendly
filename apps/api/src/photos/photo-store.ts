@@ -4,7 +4,7 @@ import { missingPhotoSettings, type Env } from '../env.js';
 
 export type PhotoFile = { width: number; data: Buffer };
 
-/** Product photos in Cloudflare R2, through its S3-style API. The only code that holds the R2 keys. */
+/** Product and category photos in Cloudflare R2, through its S3-style API. The only code that holds the R2 keys. */
 export class PhotoStore {
   private readonly log = new Logger('Photos');
   private readonly client: AwsClient | undefined;

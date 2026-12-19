@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma, PrismaClient } from '@trendly/database';
-import type { Category, Product, ProductList, ProductQuery } from '@trendly/shared';
+import type { CategoryTile, Product, ProductList, ProductQuery } from '@trendly/shared';
 import { DATABASE } from '../database.module.js';
 import { PhotoStore } from '../photos/photo-store.js';
+import { categoryImage, categoryImageSelect } from '../photos/photo-view.js';
 import { productSelect, toProduct } from './product-view.js';
 
 @Injectable()
@@ -42,11 +43,13 @@ export class ProductsService {
     return row && toProduct(row, this.photos);
   }
 
-  categories(): Promise<Category[]> {
-    return this.db.category.findMany({
-      where: { hidden: false },
-      select: { slug: true, name: true },
+  /** Categories with something on sale, so a new empty one does not lead customers to an empty page. */
+  async categories(): Promise<CategoryTile[]> {
+    const rows = await this.db.category.findMany({
+      where: { hidden: false, products: { some: { status: 'ACTIVE' } } },
+      select: { slug: true, name: true, ...categoryImageSelect },
       orderBy: { position: 'asc' },
     });
+    return rows.map((row) => ({ slug: row.slug, name: row.name, image: categoryImage(row, this.photos) }));
   }
 }

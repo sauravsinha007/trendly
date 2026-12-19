@@ -9,18 +9,24 @@ import {
   type VariantPricing,
 } from '@trendly/shared';
 import { useCallback, useId, useState, type SyntheticEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { api, photoUrl } from '../api';
 import { useStaff } from '../session';
 import { Field, firstErrors, Loaded, messageOf, NoticeLine, useLoad, whole, type Errors, type Notice } from '../ui';
+import { DeleteProduct } from './DeleteProduct';
 import { Photos } from './Photos';
+import { amounts, DetailsForm, statusNames } from './ProductForm';
 import { StockBadge } from './Products';
 
-/** One product: prices, weight and stock for each thing that is sold (A3, A6). */
+/** One product: details, photos, and the prices, weight and stock of each thing that is sold (A3, A4, A6). */
 export function ProductScreen() {
   const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const mayEdit = useStaff().can('edit', 'catalogue');
   const load = useCallback(() => api.getProduct(id), [id]);
   const { state, reload, setData } = useLoad(load);
+  // Set by the Add product page.
+  const added = (useLocation().state as { notice?: Notice } | null)?.notice;
   return (
     <>
       <p>
@@ -33,9 +39,13 @@ export function ProductScreen() {
               {product.imageUrl && <img src={photoUrl(product.imageUrl)} alt="" width={72} height={72} />}
               <div>
                 <h1>{product.name}</h1>
-                <p className="hint">{product.category}</p>
+                <p className="hint">
+                  {product.category} · {statusNames[product.status]}
+                </p>
               </div>
             </div>
+            {added && <NoticeLine notice={added} />}
+            <DetailsForm key={`${product.id} details`} product={product} onSaved={setData} />
             <Photos key={product.id} product={product} onSaved={setData} />
             {product.variants.map((variant) => (
               <VariantCard
@@ -47,6 +57,19 @@ export function ProductScreen() {
                 onReload={reload}
               />
             ))}
+            {mayEdit && (
+              <section className="card" aria-labelledby="delete-title">
+                <h2 id="delete-title">Delete this product</h2>
+                <p>Removes it and its photos for good. To only take it off the website, set its status to Archived.</p>
+                <DeleteProduct
+                  product={product}
+                  label="Delete product"
+                  onDeleted={({ name }) =>
+                    void navigate('/products', { replace: true, state: { notice: { kind: 'done', text: `${name} is deleted.` } } })
+                  }
+                />
+              </section>
+            )}
           </>
         )}
       </Loaded>
@@ -72,15 +95,6 @@ function VariantCard({ variant, onSaved, onReload }: FormProps & { onReload: () 
     </section>
   );
 }
-
-const amounts = [
-  ['pricePaise', 'Selling price', 'Shown to customers in the store.'],
-  ['mrpPaise', 'MRP', 'Printed price. Shown crossed out when it is higher.'],
-  ['wholesalePricePaise', 'Wholesale price', 'Only staff see this.'],
-  ['amazonPricePaise', 'Amazon price', 'Only staff see this.'],
-  ['flipkartPricePaise', 'Flipkart price', 'Only staff see this.'],
-  ['deliveryChargePaise', 'Delivery charge', 'Only staff see this. 0 means free.'],
-] as const;
 
 function PricingForm({ variant, onSaved }: FormProps) {
   const mayEdit = useStaff().can('edit', 'catalogue');

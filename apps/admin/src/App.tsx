@@ -8,9 +8,11 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { api } from './api';
 import { auth } from './auth';
 import { ActivityScreen } from './screens/Activity';
+import { CategoriesScreen } from './screens/Categories';
 import { CouponScreen, NewCouponScreen } from './screens/Coupon';
 import { CouponsScreen } from './screens/Coupons';
 import { ProductScreen } from './screens/Product';
+import { NewProductScreen } from './screens/ProductForm';
 import { ProductsScreen } from './screens/Products';
 import { SignIn } from './screens/SignIn';
 import { SoonScreen } from './screens/Soon';
@@ -125,6 +127,7 @@ function Panel({ onSignOut }: { onSignOut: () => void }) {
 
   const built: Record<string, ReactNode> = {
     '/products': <ProductsScreen />,
+    '/categories': <CategoriesScreen />,
     '/coupons': <CouponsScreen />,
     '/staff': <StaffScreen />,
     '/activity': <ActivityScreen />,
@@ -140,6 +143,7 @@ function Panel({ onSignOut }: { onSignOut: () => void }) {
           {open.map((section) => (
             <Route key={section.path} path={section.path} element={built[section.path] ?? <SoonScreen section={section} />} />
           ))}
+          {can('edit', 'catalogue') && <Route path="/products/new" element={<NewProductScreen />} />}
           <Route path="/products/:id" element={<ProductScreen />} />
           {open.some(({ path }) => path === '/coupons') && (
             <>

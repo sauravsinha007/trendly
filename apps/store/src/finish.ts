@@ -1,10 +1,4 @@
-import type { Finish, Product } from '@trendly/shared';
-
-export const finishNames: Record<Finish, string> = {
-  GOLD: 'Gold tone',
-  ROSE_GOLD: 'Rose gold tone',
-  SILVER: 'Silver tone',
-};
+import { finishNames, type Product } from '@trendly/shared';
 
 /** "Gold tone, green stones": the finish, then the stone if there is one. */
 export function finishLine(product: Pick<Product, 'finish' | 'stone'>): string {

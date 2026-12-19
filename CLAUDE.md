@@ -17,7 +17,7 @@ pnpm workspaces and Turborepo. Node 22.12 or newer, pnpm 10.
 | `packages/api-client` | Typed API calls for store and admin |
 | `packages/database` | Prisma schema, migrations and seed |
 
-Packages build to `dist/` and apps import the build, so turbo runs `^build` before `dev`, `typecheck` and `test`.
+Packages build to `dist/` and apps import the build, so turbo runs `^build` before `dev`, `typecheck` and `test`. Do not run `pnpm build` while `pnpm dev` is running: it empties the API's `dist/`, and the running API stops until `pnpm dev` is started again.
 
 ## Commands
 
@@ -77,9 +77,12 @@ Category → Product → options → variants (`packages/database/prisma/schema.
 - **ProductImage.optionValueId**: set when a photo shows one value (the Red one). A photo has either `url` (a sample) or `storageKey` and `widths` (an upload), never both.
 - The API turns rows into the public shape in `apps/api/src/products/product-view.ts`: the product's `pricePaise` is the cheapest variant ("from" price), and `available` comes from R10 per variant. SKUs, staff-only prices and stock counts never reach the store; only `/v1/admin` sends them (`admin-product-view.ts`).
 - **Out of stock** means priced but none left to sell: use `isOutOfStock` from `@trendly/shared`. No price means "coming soon". Store pages are built ahead of time, so they fetch today's price and stock again when opened; keep that when adding pages that show either.
-- Change stock only through `AdminProductsService.setStock`, which writes a `StockChange` row and refuses if the count moved meanwhile.
+- Change stock only through `AdminProductsService.setStock`, which writes a `StockChange` row and refuses if the count moved meanwhile. `create` writes the first count the same way.
+- **Adding a product** (`productCreateSchema`, `AdminProductsService.create`) always makes a draft. The Add product page then uploads the photos one by one to that draft (`uploadPhotos` in `PhotoPicker.tsx`); a failed photo is reported on the product's page and never adds the product twice. The status is set in Details on the product's page. The web address (`slug`) is made from the name once and never changes, so links keep working. Options and variants cannot be changed after adding yet.
+- **Deleting a product** (`AdminProductsService.remove`) is permanent: the database cascades to options, variants, stock and photos, then the files leave R2. When orders are built, their link to a variant must be `onDelete: Restrict`, and `remove` must refuse a product that was sold; archive it instead.
+- **Categories** (A7, `apps/api/src/categories`): add, rename, reorder and hide, never delete. The web address stays when the name changes. Two categories cannot have the same name in any capitals; only the API checks this. The public list leaves out categories with nothing on sale. Each has one image for its home page tile, kept like a product photo: `imageUrl` (a sample) or `imageKey` and `imageWidths` (an upload in R2 under `categories/`), never both. `setImage` saves the new files first and removes the old ones last.
 - **TaxClass / TaxRate** are tables only. Nothing reads them until the CA confirms the rates (D8).
-- Not yet enforced by the database, so check in code when the admin can edit options: two variants with the same combination, and a variant missing a value for one of its product's options.
+- Not enforced by the database: two variants with the same combination, and a variant missing a value for one of its product's options. `productCreateSchema` checks both; check them again when the admin can edit options.
 
 ## Admin panel and staff sign-in
 

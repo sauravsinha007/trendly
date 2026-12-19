@@ -1,5 +1,5 @@
 import { brand } from '@trendly/brand';
-import type { Category, Product } from '@trendly/shared';
+import type { CategoryTile, Product } from '@trendly/shared';
 import { colors, fontSize, space, touchTarget } from '@trendly/theme';
 import { Stack, useLoaderData, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
@@ -18,7 +18,7 @@ import { bodyFont } from '@/type';
 
 interface HomeData {
   products: Product[];
-  categories: Category[];
+  categories: CategoryTile[];
 }
 
 export function generateMetadata() {

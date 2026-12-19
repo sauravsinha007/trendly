@@ -1,16 +1,14 @@
 import {
-  maxPhotoBytes,
   maxPhotos,
   photosUpdateSchema,
   type AdminPhoto,
   type AdminProduct,
 } from '@trendly/shared';
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId, useState } from 'react';
 import { api, photoUrl } from '../api';
 import { useStaff } from '../session';
 import { Field, messageOf, NoticeLine, type Notice } from '../ui';
-
-const maxMegabytes = maxPhotoBytes / 1024 / 1024;
+import { checkPhotos, DropZone } from './PhotoPicker';
 
 /** Upload, describe, reorder and remove a product's photos (A4). */
 export function Photos({ product, onSaved }: { product: AdminProduct; onSaved: (product: AdminProduct) => void }) {
@@ -42,20 +40,13 @@ export function Photos({ product, onSaved }: { product: AdminProduct; onSaved: (
     onSaved(saved);
   }
 
-  async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const files = [...(event.target.files ?? [])];
-    event.target.value = '';
-    if (files.length === 0) return;
+  async function upload(picked: File[]) {
     setNotice(null);
-    const problems: string[] = [];
+    const { good: files, problems } = checkPhotos(picked, maxPhotos - photos.length);
     let added = 0;
     // One at a time, so they keep the order they were picked in.
     for (const [index, file] of files.entries()) {
       setBusy(`Uploading ${index + 1} of ${files.length}…`);
-      if (file.size > maxPhotoBytes) {
-        problems.push(`${file.name}: larger than ${maxMegabytes} MB.`);
-        continue;
-      }
       try {
         accept(await api.addPhoto(product.id, file));
         added += 1;
@@ -114,8 +105,7 @@ export function Photos({ product, onSaved }: { product: AdminProduct; onSaved: (
     <section className="card" aria-labelledby={`${uploadId}-title`}>
       <h2 id={`${uploadId}-title`}>Photos</h2>
       <p className="hint">
-        Customers see them in this order; the first plain photo is also on the product card. JPG, PNG or WebP, up to{' '}
-        {maxMegabytes} MB. Square photos of 1,500 pixels or more look best.
+        Customers see them in this order; the first plain photo is also on the product card. Square photos of 1,500 pixels or more look best.
       </p>
       {photos.length === 0 && <p>No photos yet.</p>}
       <ol className="photos">
@@ -171,22 +161,12 @@ export function Photos({ product, onSaved }: { product: AdminProduct; onSaved: (
         ))}
       </ol>
       {mayEdit && (
-        <div className="tools">
-          <label className={`upload${busy !== null || full ? ' off' : ''}`}>
-            <input
-              type="file"
-              className="visually-hidden"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              disabled={busy !== null || full}
-              onChange={upload}
-            />
-            {full ? `${maxPhotos} photos is the most` : 'Add photos'}
-          </label>
-          <button type="button" className="primary" disabled={!changed || busy !== null} onClick={save}>
+        <>
+          <DropZone label={full ? `${maxPhotos} photos is the most` : 'Add photos'} off={busy !== null || full} onFiles={(files) => void upload(files)} />
+          <button type="button" className="primary spaced" disabled={!changed || busy !== null} onClick={save}>
             Save photos
           </button>
-        </div>
+        </>
       )}
       <NoticeLine notice={busy ? { kind: 'done', text: busy } : notice} />
     </section>

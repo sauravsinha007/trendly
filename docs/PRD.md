@@ -102,11 +102,11 @@ The owner and staff run the whole shop from one website, with each person seeing
 | --- | --- | --- | --- |
 | A1 | Sign-in | Admins and staff are registered through a protected API call, not from a screen, with a second check through Cloudflare Access until two-step sign-in is added to our login; an admin can switch an account off | Must |
 | A2 | Dashboard | Sales, orders, average order value, top products, low stock and pending returns, by date range | Must |
-| A3 | Products | Add, edit, hide and archive products; set options (such as Size and Colour) and their values, and for each variant its SKU, selling price, MRP, wholesale price, Amazon price, Flipkart price, delivery charge and weight; set size, material and care. Customers see only the selling price and MRP; no selling price may be above the MRP | Must |
+| A3 | Products | Add, edit, hide and archive products, and delete one that was never sold, with its photos; set options (such as Size and Colour) and their values, and for each variant its SKU, selling price, MRP, wholesale price, Amazon price, Flipkart price, delivery charge and weight; set size, material and care. Customers see only the selling price and MRP; no selling price may be above the MRP | Must |
 | A4 | Photos | Upload several photos to Cloudflare R2, reorder them, mark the worn photo and add a description | Must |
 | A5 | Bulk import | Add or update products from a CSV file, with errors shown row by row | Should |
 | A6 | Stock | Change stock with a reason; set a low-stock level and an Amazon buffer per variant; see and filter what is low or out of stock | Must |
-| A7 | Categories | Create, rename, reorder and hide categories and collections | Must |
+| A7 | Categories | Create, rename, reorder and hide categories and collections; set each category's image | Must |
 | A8 | Orders | Search and filter; see items, payment, address and history; move an order to its next status | Must |
 | A9 | Shipping | Create a shipment, print the label and save the tracking number (D7) | Must |
 | A10 | Invoices | Download the invoice for an order (D8) | Must |
@@ -118,7 +118,7 @@ The owner and staff run the whole shop from one website, with each person seeing
 | A16 | Settings | Delivery charges, return window, cash on delivery limit, support contacts and policy text; these override the brand config's launch defaults | Must |
 | A17 | Staff and log | Give roles; see who changed prices, stock, coupons and refunds, and when | Must |
 
-**Built so far (December 2026):** A1 with email and password on our own login, the staff list and activity log of A17, the prices and weight part of A3, A4, and A6. The second check through Cloudflare Access is set up with hosting.
+**Built so far (December 2026):** A1 with email and password on our own login, the staff list and activity log of A17, A3 except changing a product's choices after it is added, A4, A6, and A7 except collections. The second check through Cloudflare Access is set up with hosting.
 
 ### Role access
 
@@ -247,7 +247,7 @@ Changes go to `develop` first and reach `main` through a pull request once they 
 
 | Record | Holds |
 | --- | --- |
-| Category | Name, order, hidden or shown |
+| Category | Name, image, order, hidden or shown |
 | Product | Name, description, category, finish, stone, material, care, photos |
 | Option, option value | A choice such as Size or Colour, and its values such as 2.4 and 2.6, or Red and Blue |
 | Variant | One combination of option values (Size 2.4 + Colour Red) with its own SKU, selling price, MRP, wholesale, Amazon and Flipkart prices, delivery charge, weight and stock. A product without options has one variant |

@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, NotFoundException, Param, Query } from '@nestjs/common';
-import { productQuerySchema, type Category, type Product, type ProductList } from '@trendly/shared';
+import { productQuerySchema, type CategoryTile, type Product, type ProductList } from '@trendly/shared';
 import { validate } from '../validate.js';
 import { ProductsService } from './products.service.js';
 
@@ -20,7 +20,7 @@ export class ProductsController {
   }
 
   @Get('categories')
-  categories(): Promise<Category[]> {
+  categories(): Promise<CategoryTile[]> {
     return this.products.categories();
   }
 }

@@ -1,5 +1,5 @@
-import { ConflictException } from '@nestjs/common';
-import type { Staff } from '@trendly/shared';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import type { ProductCreate, Staff } from '@trendly/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toAdminVariant, type AdminVariantRow } from '../src/products/admin-product-view.js';
 import { PhotoStore } from '../src/photos/photo-store.js';
@@ -97,5 +97,133 @@ describe('admin stock', () => {
     expect(state(5, 2, 1)).toBe('low');
     expect(state(3, 1, 2)).toBe('out');
     expect(toAdminVariant({ ...row, stock: null }).stockState).toBe('out');
+  });
+});
+
+describe('deleting a product', () => {
+  const events: string[] = [];
+  let found: object | null;
+  const db = {
+    $transaction: async (work: (t: unknown) => unknown) => {
+      const result = await work(db);
+      events.push('saved');
+      return result;
+    },
+    $queryRaw: async () => [],
+    product: { findUnique: async () => found, delete: async () => void events.push('row deleted') },
+    activityLog: tx.activityLog,
+  };
+  const store = new PhotoStore({});
+  store.remove = async (key, widths) => void events.push(`${key} ${widths.join(',')}`);
+  const deleting = new AdminProductsService(db, store);
+
+  it('removes the rows first, then every uploaded photo', async () => {
+    found = {
+      name: 'Moon Ring',
+      images: [{ storageKey: 'products/p1/a', widths: [400, 800] }, { storageKey: null, widths: [] }, { storageKey: 'products/p1/b', widths: [400] }],
+      variants: [{ sku: 'MR-6' }, { sku: 'MR-7' }],
+    };
+    expect(await deleting.remove(me, 'p1')).toEqual({ id: 'p1' });
+    expect(events).toEqual(['row deleted', 'saved', 'products/p1/a 400,800', 'products/p1/b 400']);
+    expect(log).toEqual(['Deleted Moon Ring for good: MR-6, MR-7']);
+  });
+  it('touches no photo when the product is not there', async () => {
+    events.length = 0;
+    found = null;
+    await expect(deleting.remove(me, 'gone')).rejects.toThrow('Product not found');
+    expect(events).toEqual([]);
+  });
+});
+
+describe('adding a product', () => {
+  const details = { name: 'Moon Ring', categoryId: 'rings', finish: 'SILVER', description: '', stone: null, material: 'Brass', care: null } as const;
+  const product: ProductCreate = {
+    ...details,
+    options: [{ name: 'Size', values: ['6', '7'] }],
+    variants: [
+      { ...pricing, values: ['7'], sku: 'MR-7', onHand: 4, amazonBuffer: 1, lowStockLevel: 3 },
+      { ...pricing, values: ['6'], sku: 'MR-6', onHand: 0, amazonBuffer: 0, lowStockLevel: 2 },
+    ],
+  };
+  type Data = { data: Record<string, unknown> };
+  let saved: Record<string, unknown[]>;
+  let skus: string[];
+  let slugs: string[];
+  let current: Record<string, unknown>;
+  const many = (table: string) => async ({ data }: { data: unknown[] }) => void (saved[table] = data);
+  const db = {
+    category: { findUnique: async ({ where }: { where: { id: string } }) => (where.id === 'rings' ? { id: 'rings' } : null) },
+    product: {
+      findMany: async () => slugs.map((slug) => ({ slug })),
+      create: async ({ data }: Data) => {
+        saved.product = [data];
+        current = { ...data, status: 'DRAFT' };
+        return { id: 'new', options: [{ id: 'size', values: [{ id: 'six', value: '6' }, { id: 'seven', value: '7' }] }] };
+      },
+      findUnique: async () => view(),
+      update: async ({ data }: Data) => {
+        Object.assign(current, data);
+        return view();
+      },
+    },
+    productVariant: {
+      findMany: async ({ where }: { where: { sku: { in: string[] } } }) =>
+        skus.filter((sku) => where.sku.in.includes(sku)).map((sku) => ({ sku })),
+      // Returned in another order, as a database may.
+      createManyAndReturn: async ({ data }: { data: { sku: string }[] }) => {
+        saved.variants = data;
+        return data.map(({ sku }) => ({ id: `id-${sku}`, sku })).toReversed();
+      },
+    },
+    variantOptionValue: { createMany: many('values') },
+    stock: { createMany: many('stock') },
+    stockChange: { createMany: many('stockChanges') },
+    activityLog: tx.activityLog,
+  };
+  const view = () => ({ ...current, category: { name: 'Rings' }, images: [], options: [], variants: [] });
+  const adding = new AdminProductsService({ ...db, $transaction: (work: (t: unknown) => unknown) => work(db) }, new PhotoStore({}));
+
+  beforeEach(() => {
+    saved = {};
+    skus = [];
+    slugs = [];
+  });
+
+  it('saves a draft with the right value, stock and reason for each variant', async () => {
+    const after = await adding.create(me, product);
+    expect(after.status).toBe('DRAFT');
+    expect(saved.product).toMatchObject([{ slug: 'moon-ring', description: null, material: 'Brass' }]);
+    expect(saved.values).toEqual([
+      { variantId: 'id-MR-7', optionId: 'size', optionValueId: 'seven' },
+      { variantId: 'id-MR-6', optionId: 'size', optionValueId: 'six' },
+    ]);
+    expect(saved.stock).toEqual([
+      { variantId: 'id-MR-7', onHand: 4, amazonBuffer: 1, lowStockLevel: 3 },
+      { variantId: 'id-MR-6', onHand: 0, amazonBuffer: 0, lowStockLevel: 2 },
+    ]);
+    expect(saved.variants?.[0]).not.toHaveProperty('onHand');
+    expect(saved.stockChanges).toMatchObject([{ variantId: 'id-MR-7', staffId: 'asha', onHandBefore: 0, onHandAfter: 4 }]);
+    expect(log).toEqual(['Added Moon Ring as a draft: MR-7, MR-6; 4 in stock']);
+  });
+  it('numbers the web address when the name is used already', async () => {
+    slugs = ['moon-ring', 'moon-ring-2', 'moon-ring-box'];
+    await adding.create(me, product);
+    expect(saved.product).toMatchObject([{ slug: 'moon-ring-3' }]);
+  });
+  it('refuses a used SKU and an unknown category, saving nothing', async () => {
+    skus = ['MR-6'];
+    await expect(adding.create(me, product)).rejects.toThrow('Already used by another product: SKU MR-6');
+    await expect(adding.create(me, { ...product, categoryId: 'gone' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(saved).toEqual({});
+    expect(log).toEqual([]);
+  });
+  it('changes details and status, and logs each once', async () => {
+    await adding.create(me, product);
+    log = [];
+    await adding.setDetails(me, 'new', { ...details, stone: 'Pearl', status: 'ACTIVE' });
+    expect(log).toEqual(['Moon Ring: changed stone', 'Put on sale: Moon Ring']);
+    await adding.setDetails(me, 'new', { ...details, stone: 'Pearl', status: 'ACTIVE' });
+    expect(log).toHaveLength(2);
+    expect(current.slug).toBe('moon-ring');
   });
 });

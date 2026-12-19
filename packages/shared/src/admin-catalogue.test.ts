@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { stockUpdateSchema, variantPricingSchema } from './admin-catalogue.js';
+import {
+  combinations,
+  freeSlug,
+  productCreateSchema,
+  slugify,
+  stockUpdateSchema,
+  suggestSku,
+  variantPricingSchema,
+} from './admin-catalogue.js';
 import { isOutOfStock } from './catalogue.js';
 import { parseRupees, rupeesText } from './money.js';
 
@@ -54,5 +62,78 @@ describe('stock', () => {
     expect(isOutOfStock({ pricePaise: 49900, available: false })).toBe(true);
     expect(isOutOfStock({ pricePaise: 49900, available: true })).toBe(false);
     expect(isOutOfStock({ pricePaise: null, available: false })).toBe(false);
+  });
+});
+
+describe('a new product', () => {
+  const variant = {
+    values: ['2.4', 'Red'],
+    sku: 'eeb-24-red',
+    pricePaise: 49900,
+    mrpPaise: null,
+    wholesalePricePaise: null,
+    amazonPricePaise: null,
+    flipkartPricePaise: null,
+    deliveryChargePaise: null,
+    weightGrams: null,
+    onHand: 3,
+    amazonBuffer: 0,
+    lowStockLevel: 2,
+  };
+  const product = {
+    name: ' Evil Eye Bangle ',
+    categoryId: 'c1',
+    finish: 'GOLD',
+    description: null,
+    stone: null,
+    material: null,
+    care: null,
+    options: [
+      { name: 'Size', values: ['2.4', '2.6'] },
+      { name: 'Colour', values: ['Red'] },
+    ],
+    variants: [variant, { ...variant, values: ['2.6', 'Red'], sku: 'EEB-26-RED' }],
+  };
+  const pathsOf = (change: object) =>
+    productCreateSchema.safeParse({ ...product, ...change }).error?.issues.map((issue) => issue.path.join('.')) ?? [];
+
+  it('accepts options and variants, and tidies the name and SKU', () => {
+    const parsed = productCreateSchema.parse(product);
+    expect(parsed.name).toBe('Evil Eye Bangle');
+    expect(parsed.variants[0]!.sku).toBe('EEB-24-RED');
+  });
+  it('accepts some combinations left out, and no options at all', () => {
+    expect(pathsOf({ variants: [variant] })).toEqual([]);
+    expect(pathsOf({ options: [], variants: [{ ...variant, values: [] }] })).toEqual([]);
+  });
+  it('refuses repeated names, values, combinations and SKUs', () => {
+    expect(pathsOf({ options: [product.options[0], { name: 'size', values: ['Red'] }] })).toEqual(['options.1.name']);
+    expect(pathsOf({ options: [{ name: 'Size', values: ['2.4', '2.6'] }, { name: 'Colour', values: ['Red', 'red'] }] })).toEqual(['options.1.values']);
+    expect(pathsOf({ variants: [variant, { ...variant, sku: 'OTHER' }] })).toEqual(['variants.1.values']);
+    expect(pathsOf({ variants: [variant, { ...variant, values: ['2.6', 'Red'], sku: 'EEB-24-RED' }] })).toEqual(['variants.1.sku']);
+  });
+  it('refuses a variant with a missing or unknown value', () => {
+    for (const values of [['2.4'], ['2.4', 'Blue'], ['Red', '2.4'], []]) {
+      expect(pathsOf({ variants: [{ ...variant, values }] })).toEqual(['variants.0.values']);
+    }
+  });
+  it('refuses a price above the MRP, no variants, and a status', () => {
+    expect(pathsOf({ variants: [{ ...variant, mrpPaise: 40000 }] })).toEqual(['variants.0.pricePaise']);
+    expect(pathsOf({ variants: [{ ...variant, amazonBuffer: -1 }] })).toEqual(['variants.0.amazonBuffer']);
+    expect(pathsOf({ variants: [] })).toEqual(['variants']);
+    expect(productCreateSchema.safeParse({ ...product, status: 'ACTIVE' }).success).toBe(false);
+  });
+  it('lists every combination', () => {
+    expect(combinations([])).toEqual([[]]);
+    expect(combinations(product.options)).toEqual([['2.4', 'Red'], ['2.6', 'Red']]);
+  });
+  it('suggests SKUs and web addresses', () => {
+    expect(suggestSku('Evil Eye Bangle', ['2.4', 'Red'])).toBe('EEB-24-RED');
+    expect(suggestSku('Jhumka', [])).toBe('JHUM');
+    expect(suggestSku('', [])).toBe('');
+    expect(slugify("  Queen's Évil-Eye  Bangle! ")).toBe('queens-evil-eye-bangle');
+    expect(slugify('कंगन')).toBe('product');
+    expect(freeSlug('Rings', [])).toBe('rings');
+    expect(freeSlug('Rings', ['rings', 'rings-2', 'rings-box'])).toBe('rings-3');
   });
 });

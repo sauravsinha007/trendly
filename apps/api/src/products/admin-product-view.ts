@@ -29,6 +29,11 @@ export const adminProductSelect = {
   name: true,
   status: true,
   finish: true,
+  description: true,
+  stone: true,
+  material: true,
+  care: true,
+  categoryId: true,
   category: { select: { name: true } },
   images: {
     select: { id: true, url: true, storageKey: true, widths: true, alt: true, isWorn: true, optionValueId: true },
